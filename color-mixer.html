@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watercolor Mixing Studio</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: #f7f3ee;
+    color: #3a3a3a;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #4a6741 0%, #2d4a3e 100%);
+    color: #f0ebe4;
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 24px; font-weight: 400; letter-spacing: 1px; }
+  header .subtitle { font-size: 13px; opacity: 0.7; font-style: italic; }
+
+  .app-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    height: calc(100vh - 68px);
+    overflow: hidden;
+  }
+
+  /* ── Hero Panel ── */
+  .hero-panel {
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    grid-template-rows: 1fr auto;
+    gap: 16px;
+    overflow-y: auto;
+  }
+
+  .gamut-section { grid-row: 1; grid-column: 1; }
+  .gamut-section h2 { font-size: 16px; font-weight: 400; color: #5a5a5a; margin-bottom: 8px; }
+  .gamut-canvas-wrap {
+    position: relative; width: 80%; aspect-ratio: 1;
+  }
+  #gamutCanvas { width: 100%; height: 100%; cursor: grab; }
+  #gamutCanvas.dragging { cursor: grabbing; }
+  .gamut-hint {
+    text-align: center; font-size: 11px; color: #bbb; margin-top: 6px;
+    font-style: italic; transition: opacity 0.5s;
+  }
+  .gamut-controls {
+    display: flex; justify-content: center; gap: 8px; margin-top: 8px;
+  }
+  .gamut-btn {
+    padding: 5px 14px; border: 1px solid #d4cfc8; border-radius: 6px;
+    background: #fff; font-family: Georgia, serif; font-size: 12px;
+    color: #777; cursor: pointer; transition: all 0.15s;
+  }
+  .gamut-btn:hover { background: #4a6741; color: #fff; border-color: #4a6741; }
+  .gamut-btn.active { background: #4a6741; color: #fff; border-color: #4a6741; }
+  .gamut-btn.blend-active { background: #8b4513; color: #fff; border-color: #8b4513; }
+  .gamut-btn.blend-active:hover { background: #a0522d; border-color: #a0522d; }
+
+  .blend-bar {
+    display: none; justify-content: center; align-items: center; gap: 10px;
+    margin-top: 6px; padding: 8px 12px;
+    background: #fff8f0; border: 1px solid #e8d8c8; border-radius: 8px;
+    font-size: 12px; color: #8b6914;
+  }
+  .blend-bar.visible { display: flex; flex-wrap: wrap; }
+  .blend-bar .blend-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #fff; border: 1px solid #ddd; border-radius: 12px;
+    padding: 2px 8px 2px 4px; font-size: 11px; color: #555;
+  }
+  .blend-bar .blend-chip .chip-swatch {
+    width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15);
+  }
+  .blend-bar .blend-chip .chip-remove {
+    margin-left: 2px; cursor: pointer; color: #aaa; font-weight: bold; font-size: 13px;
+  }
+  .blend-bar .blend-chip .chip-remove:hover { color: #c00; }
+  .blend-bar .blend-hint { font-style: italic; color: #bba080; font-size: 11px; }
+
+  /* ── Mix Detail ── */
+  .mix-detail {
+    grid-row: 1; grid-column: 2;
+    display: flex; flex-direction: column; gap: 12px; padding-top: 8px;
+  }
+  .mix-preview {
+    text-align: center; padding: 16px 12px; background: #fff;
+    border-radius: 16px; border: 1px solid #e8e3dc;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  .mix-swatch {
+    width: 100px; height: 100px; border-radius: 50%;
+    margin: 0 auto 12px; border: 4px solid #fff;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12), inset 0 2px 8px rgba(0,0,0,0.06);
+    transition: background-color 0.3s;
+  }
+  .mix-label { font-size: 14px; color: #555; margin-bottom: 4px; line-height: 1.4; }
+  .mix-label strong { color: #3a3a3a; }
+  .mix-name { font-size: 13px; color: #999; font-style: italic; margin-top: 2px; }
+  .mix-hex { font-family: 'Courier New', monospace; font-size: 14px; color: #888; margin-top: 6px; }
+
+  .ratio-control {
+    padding: 16px 20px; background: #fff; border-radius: 12px; border: 1px solid #e8e3dc;
+  }
+  .ratio-control h3 { font-size: 13px; font-weight: 600; color: #4a6741; margin-bottom: 10px; }
+  .ratio-slider-container { display: flex; align-items: center; gap: 10px; }
+  .ratio-slider-container .paint-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); flex-shrink: 0;
+  }
+  .ratio-slider {
+    flex: 1; -webkit-appearance: none; height: 8px; border-radius: 4px; outline: none;
+    background: linear-gradient(to right, var(--color-a), var(--color-b));
+  }
+  .ratio-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; border: 2px solid #4a6741; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .ratio-text-row {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 8px; font-family: sans-serif;
+  }
+  .ratio-input {
+    width: 36px; text-align: center; font-size: 13px; font-family: sans-serif;
+    border: 1px solid #d4cfc8; border-radius: 4px; padding: 2px 4px; color: #555;
+    background: #faf8f5;
+  }
+  .ratio-input:focus { outline: 2px solid #4a6741; border-color: #4a6741; }
+  .ratio-colon { font-size: 14px; color: #666; }
+  .ratio-paint-names { display: flex; justify-content: space-between; font-size: 11px; color: #999; margin-top: 4px; }
+
+  .actions { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 10px 14px; border: 1px solid #ccc; border-radius: 8px;
+    background: #fff; font-family: Georgia, serif; font-size: 13px;
+    cursor: pointer; color: #555; transition: all 0.15s;
+  }
+  .btn:hover { background: #4a6741; color: #fff; border-color: #4a6741; }
+  .btn.active { background: #4a6741; color: #fff; border-color: #4a6741; }
+
+  .empty-state {
+    text-align: center; padding: 50px 20px; color: #bbb;
+    font-style: italic; font-size: 15px;
+  }
+
+  /* ── Gap Analysis ── */
+  .gap-analysis {
+    grid-row: 2; grid-column: 1 / -1;
+    background: #fff; border-radius: 16px; border: 1px solid #e8e3dc;
+    padding: 16px 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  .gap-analysis h2 { font-size: 16px; font-weight: 400; color: #5a5a5a; margin-bottom: 14px; }
+  .gap-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .gap-card {
+    padding: 14px 16px; border-radius: 10px; border: 1px solid #eee;
+    background: #faf8f5; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .gap-card .gap-swatches { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; padding-top: 2px; }
+  .gap-card .gap-swatch { width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.1); }
+  .gap-card .gap-text h4 { font-size: 13px; font-weight: 600; color: #4a4a4a; margin-bottom: 3px; }
+  .gap-card .gap-text p { font-size: 11.5px; color: #888; line-height: 1.45; }
+  .gap-card .gap-text .recommend { font-size: 11px; margin-top: 4px; }
+  .gap-card .gap-text .recommend a {
+    color: #4a6741; font-weight: 600; text-decoration: none; border-bottom: 1px dashed #4a6741;
+  }
+  .gap-card .gap-text .recommend a:hover { color: #2d4a3e; border-bottom-style: solid; }
+
+  /* ── Sidebar ── */
+  .side-panel {
+    background: #fff; border-left: 1px solid #e0dbd4;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    height: calc(100vh - 68px); overflow: hidden;
+  }
+  .side-panel h3 { font-size: 14px; font-weight: 600; color: #4a6741; margin-bottom: 6px; }
+
+  .section-toggle {
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 14px; font-weight: 600; color: #4a6741; user-select: none; margin-bottom: 6px;
+  }
+  .section-toggle .arrow { transition: transform 0.2s; display: inline-block; font-size: 10px; }
+  .section-toggle .arrow.open { transform: rotate(90deg); }
+
+  /* Compact matrix */
+  .matrix { border-collapse: collapse; }
+  .matrix th { font-size: 9px; font-weight: 400; padding: 2px; color: #888; }
+  .matrix th.col-header {
+    writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg);
+    height: 80px; vertical-align: bottom; padding-bottom: 4px; white-space: nowrap;
+  }
+  .matrix th.row-header { text-align: right; padding-right: 6px; white-space: nowrap; font-size: 9px; }
+  .matrix th .header-swatch {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    margin-right: 3px; vertical-align: middle; border: 1px solid rgba(0,0,0,0.12);
+  }
+  .matrix td {
+    width: 32px; height: 32px; border: 1px solid #e8e3dc;
+    cursor: pointer; position: relative; transition: transform 0.1s, box-shadow 0.12s;
+  }
+  .matrix td:hover { transform: scale(1.25); box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 10; }
+  .matrix td.selected { outline: 2px solid #2d4a3e; outline-offset: -1px; z-index: 11; }
+  .matrix td.diagonal { cursor: default; }
+  .matrix td .validated-mark {
+    position: absolute; top: 1px; right: 2px; font-size: 8px;
+    color: rgba(255,255,255,0.9); text-shadow: 0 1px 2px rgba(0,0,0,0.5); pointer-events: none;
+  }
+
+  /* ── Paint palette list ── */
+  .paint-palette { flex: 1; overflow-y: auto; min-height: 0; }
+  .paint-group-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+    color: #b0a898; margin: 10px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #eee;
+  }
+  .paint-palette ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .paint-palette li {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: #555;
+    padding: 3px 4px; border-radius: 4px; cursor: pointer; transition: background 0.1s;
+  }
+  .paint-palette li:hover { background: #f5f2ed; }
+  .paint-palette li.disabled { opacity: 0.4; }
+  .paint-palette li .swatch {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;
+  }
+  .paint-palette li .toggle-check {
+    width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid #ccc;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #fff; transition: all 0.15s;
+  }
+  .paint-palette li.enabled .toggle-check {
+    background: #4a6741; border-color: #4a6741;
+  }
+  .paint-palette li .pigment-code { color: #bbb; font-size: 9px; margin-left: auto; }
+  .paint-palette li .owned-tag {
+    font-size: 8px; background: #e8f0e6; color: #4a6741; padding: 1px 4px;
+    border-radius: 3px; margin-left: 4px;
+  }
+
+  .palette-actions {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .palette-actions .gamut-btn { font-size: 11px; padding: 4px 10px; }
+
+  .stats {
+    font-size: 11px; color: #aaa; text-align: center; padding: 6px;
+    border-top: 1px solid #eee; margin-top: auto;
+  }
+
+  .tooltip {
+    display: none; position: fixed; background: #333; color: #fff;
+    font-size: 12px; padding: 6px 10px; border-radius: 6px;
+    pointer-events: none; z-index: 1000; white-space: nowrap; font-family: sans-serif;
+  }
+
+  /* Blend mode sidebar highlight */
+  .paint-palette.blend-active-mode li.enabled { cursor: pointer; }
+  .paint-palette.blend-active-mode li.enabled:hover { background: #fdf5ee; }
+  .paint-palette.blend-active-mode li.blend-selected {
+    background: #fdf5ee; border-left: 3px solid #8b4513;
+  }
+  .paint-palette.blend-active-mode li.blend-selected .toggle-check {
+    background: #8b4513; border-color: #8b4513;
+  }
+
+  @media (max-width: 1100px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .side-panel { border-left: none; border-top: 1px solid #e0dbd4; height: auto; overflow-y: auto; }
+    .hero-panel { grid-template-columns: 1fr; }
+    .mix-detail { max-width: 320px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Watercolor Mixing Studio</h1>
+    <div class="subtitle">Daniel Smith palette explorer</div>
+  </div>
+  <div style="font-size:12px;opacity:0.6;"><span id="enabledCount">10</span> paints active &middot; <span id="headerStats">0</span>% explored</div>
+</header>
+
+<div class="app-layout">
+  <div class="hero-panel">
+    <div class="gamut-section">
+      <h2>Color Gamut</h2>
+      <div class="gamut-canvas-wrap">
+        <canvas id="gamutCanvas" width="1600" height="1600"></canvas>
+      </div>
+      <div class="gamut-hint" id="gamutHint">click &amp; drag to rotate</div>
+      <div class="gamut-controls">
+        <button class="gamut-btn" id="btnBlend" title="Toggle blend mode — click paints to fill their polygon with mixed colors">Blend Mode</button>
+        <button class="gamut-btn" id="btnFlipH" title="Flip horizontally">Flip &#8596;</button>
+        <button class="gamut-btn" id="btnFlipV" title="Flip vertically">Flip &#8597;</button>
+        <button class="gamut-btn" id="btnReset" title="Reset orientation">Reset</button>
+      </div>
+      <div class="blend-bar" id="blendBar">
+        <span>Blend:</span>
+        <span id="blendChips"></span>
+        <span class="blend-hint" id="blendHint">click paints on the wheel to add</span>
+      </div>
+    </div>
+
+    <div class="mix-detail">
+      <div class="mix-preview" id="mixPreview">
+        <div class="empty-state">Select two paints from the<br>matrix or palette to<br>preview their mix</div>
+      </div>
+      <div class="ratio-control" id="ratioControl" style="display:none;">
+        <h3>Mixing Ratio</h3>
+        <div class="ratio-slider-container">
+          <div class="paint-dot" id="dotA"></div>
+          <input type="range" class="ratio-slider" id="ratioSlider" min="0" max="100" value="50">
+          <div class="paint-dot" id="dotB"></div>
+        </div>
+        <div class="ratio-text-row">
+          <input type="text" class="ratio-input" id="ratioInputA" value="1">
+          <span class="ratio-colon">:</span>
+          <input type="text" class="ratio-input" id="ratioInputB" value="1">
+        </div>
+        <div class="ratio-paint-names">
+          <span id="ratioNameA"></span>
+          <span id="ratioNameB"></span>
+        </div>
+      </div>
+      <div class="actions" id="actionButtons" style="display:none;">
+        <button class="btn" id="btnValidate">Mark as Tested</button>
+        <button class="btn" id="btnNotes">Add Note</button>
+      </div>
+    </div>
+
+    <div class="gap-analysis">
+      <h2>Palette Gap Analysis &mdash; What You're Missing</h2>
+      <div class="gap-cards" id="gapCards"></div>
+    </div>
+  </div>
+
+  <div class="side-panel">
+    <div>
+      <div class="section-toggle" id="matrixToggle">
+        <span class="arrow open">&#9654;</span> Mixing Matrix
+      </div>
+      <div id="matrixWrap">
+        <table class="matrix" id="mixMatrix"></table>
+      </div>
+    </div>
+
+    <div class="paint-palette">
+      <h3>Paint Collection <span style="font-size:11px;font-weight:400;color:#aaa;">&mdash; toggle to build your gamut mask</span></h3>
+      <div id="paintList"></div>
+      <div class="palette-actions">
+        <button class="gamut-btn" id="btnOwned">Owned Only</button>
+        <button class="gamut-btn" id="btnAllOn">All On</button>
+        <button class="gamut-btn" id="btnAllOff">All Off</button>
+      </div>
+    </div>
+
+    <div class="stats" id="statsBar"></div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ── Full paint catalog ──
+// "owned" = paints she actually has. All owned default to enabled.
+const ALL_PAINTS = [
+  // ── Yellows ──
+  { name: "Hansa Yellow Light",        hex: "#f7e44d", pigment: "PY3",       group: "Yellows",  owned: true  },
+  { name: "New Gamboge",               hex: "#f0a830", pigment: "PY153",     group: "Yellows",  owned: true  },
+  { name: "Yellow Ochre",              hex: "#c8a955", pigment: "PY43",      group: "Yellows",  owned: false },
+  { name: "Raw Sienna",                hex: "#c68c3c", pigment: "PBr7",      group: "Yellows",  owned: false },
+  // ── Oranges & Reds ──
+  { name: "Transparent Pyrrol Orange", hex: "#e06028", pigment: "PO71",      group: "Oranges & Reds", owned: true  },
+  { name: "Pyrrol Scarlet",            hex: "#e23d28", pigment: "PR255",     group: "Oranges & Reds", owned: true  },
+  { name: "Quinacridone Rose",         hex: "#d94878", pigment: "PV19",      group: "Oranges & Reds", owned: true  },
+  { name: "Burnt Sienna",              hex: "#8b4c28", pigment: "PBr7",      group: "Oranges & Reds", owned: false },
+  { name: "Burnt Umber",               hex: "#5c3a1e", pigment: "PBr7",      group: "Oranges & Reds", owned: false },
+  { name: "Quinacridone Coral",        hex: "#e07050", pigment: "PR209",     group: "Oranges & Reds", owned: false },
+  // ── Violets ──
+  { name: "Quinacridone Violet",       hex: "#7b2d5b", pigment: "PV19",      group: "Violets",  owned: true  },
+  { name: "Carbazole Violet",          hex: "#3a1555", pigment: "PV23",      group: "Violets",  owned: false },
+  // ── Blues ──
+  { name: "French Ultramarine",        hex: "#2b3f8e", pigment: "PB29",      group: "Blues",    owned: true  },
+  { name: "Phthalo Blue (GS)",         hex: "#0a5e8c", pigment: "PB15:3",    group: "Blues",    owned: true  },
+  { name: "Cerulean Blue",             hex: "#5e9ebe", pigment: "PB35",      group: "Blues",    owned: false },
+  { name: "Indigo",                    hex: "#1a2940", pigment: "PB60+PBk6", group: "Blues",    owned: false },
+  { name: "Cobalt Blue",               hex: "#3060a8", pigment: "PB28",      group: "Blues",    owned: false },
+  // ── Greens ──
+  { name: "Phthalo Green (BS)",        hex: "#007a5e", pigment: "PG7",       group: "Greens",   owned: true  },
+  { name: "Sap Green",                 hex: "#5a7a28", pigment: "PG36+PY150",group: "Greens",   owned: true  },
+  { name: "Cobalt Teal Blue",          hex: "#30b0a0", pigment: "PG50",      group: "Greens",   owned: false },
+  { name: "Undersea Green",            hex: "#2a5548", pigment: "PBk7+PG7", group: "Greens",   owned: false },
+  // ── Earth & Neutrals ──
+  { name: "Payne's Gray",              hex: "#3a4555", pigment: "PB29+PBk7", group: "Neutrals", owned: false },
+  { name: "Lunar Black",               hex: "#2a2a2a", pigment: "PBk11",     group: "Neutrals", owned: false },
+];
+
+// Build runtime paint state: enabled = owned by default
+let paintState = ALL_PAINTS.map(p => ({ ...p, enabled: p.owned }));
+
+// Try to load saved toggle state
+try {
+  const saved = localStorage.getItem('wc-paint-state-v3');
+  if (saved) {
+    const s = JSON.parse(saved);
+    paintState.forEach((p, i) => { if (s[p.name] !== undefined) p.enabled = s[p.name]; });
+  }
+} catch(e) {}
+
+function savePaintState() {
+  const s = {}; paintState.forEach(p => s[p.name] = p.enabled);
+  try { localStorage.setItem('wc-paint-state-v3', JSON.stringify(s)); } catch(e) {}
+}
+
+function getEnabledPaints() { return paintState.filter(p => p.enabled); }
+function getEnabledIndices() { return paintState.map((p,i) => p.enabled ? i : -1).filter(i => i >= 0); }
+
+// Daniel Smith buy links (search URLs)
+function dsSearchUrl(name) {
+  const q = name.replace(/\s*\(.*\)\s*/g, '').replace(/\s+/g, '+');
+  return `https://danielsmith.com/?s=${q}+watercolor`;
+}
+
+// Pre-validated mixes (using paint names for stability across reordering)
+const VALIDATED = new Set();
+const validatedByName = [
+  ["Phthalo Green (BS)", "Hansa Yellow Light"],
+  ["Phthalo Green (BS)", "New Gamboge"],
+  ["Phthalo Green (BS)", "Quinacridone Rose"],
+  ["Phthalo Green (BS)", "Pyrrol Scarlet"],
+  ["Phthalo Green (BS)", "French Ultramarine"],
+  ["Phthalo Green (BS)", "Phthalo Blue (GS)"],
+  ["Phthalo Green (BS)", "Quinacridone Violet"],
+  ["Phthalo Green (BS)", "Transparent Pyrrol Orange"],
+  ["Phthalo Blue (GS)", "Hansa Yellow Light"],
+  ["Phthalo Blue (GS)", "Pyrrol Scarlet"],
+  ["French Ultramarine", "New Gamboge"],
+  ["French Ultramarine", "Pyrrol Scarlet"],
+  ["Pyrrol Scarlet", "New Gamboge"],
+  ["Quinacridone Rose", "Hansa Yellow Light"],
+  ["Quinacridone Rose", "New Gamboge"],
+  ["Quinacridone Rose", "Pyrrol Scarlet"],
+  ["New Gamboge", "Pyrrol Scarlet"],
+  ["Quinacridone Violet", "Pyrrol Scarlet"],
+  ["Sap Green", "Pyrrol Scarlet"],
+  ["Transparent Pyrrol Orange", "New Gamboge"],
+  ["Hansa Yellow Light", "Phthalo Blue (GS)"],
+];
+function nameToIdx(n) { return paintState.findIndex(p => p.name === n); }
+validatedByName.forEach(([a, b]) => {
+  const ai = nameToIdx(a), bi = nameToIdx(b);
+  if (ai >= 0 && bi >= 0) { VALIDATED.add(`${ai}-${bi}`); VALIDATED.add(`${bi}-${ai}`); }
+});
+
+let mixData = {};
+try { const s = localStorage.getItem('wc-mix-v3'); if (s) mixData = JSON.parse(s); } catch(e) {}
+function saveMixData() { try { localStorage.setItem('wc-mix-v3', JSON.stringify(mixData)); } catch(e) {} }
+function getMixKey(a, b) { return `${Math.min(a,b)}-${Math.max(a,b)}`; }
+
+// ── Color Math ──
+function hexToRgb(hex) { const n=parseInt(hex.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
+function rgbToHex(r,g,b) { return '#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''); }
+function toLinear(c){c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+function toSrgb(c){c=Math.max(0,Math.min(1,c));return c<=0.0031308?c*12.92*255:(1.055*Math.pow(c,1/2.4)-0.055)*255;}
+
+function mixColors(hex1,hex2,ratio=0.5){
+  const rgb1=hexToRgb(hex1).map(toLinear), rgb2=hexToRgb(hex2).map(toLinear);
+  const eps=0.001;
+  const mixed=rgb1.map((c1,i)=>{const v1=Math.max(c1,eps),v2=Math.max(rgb2[i],eps);return Math.pow(v1,1-ratio)*Math.pow(v2,ratio);});
+  const dark=0.92+0.08*Math.abs(ratio-0.5)*2;
+  return rgbToHex(...mixed.map(c=>toSrgb(c*dark)));
+}
+
+// N-color weighted subtractive mix (weighted geometric mean in linear space)
+function mixColorsWeighted(hexColors, weights) {
+  const eps = 0.001;
+  const linears = hexColors.map(h => hexToRgb(h).map(toLinear));
+  const totalW = weights.reduce((a,b) => a+b, 0);
+  if (totalW === 0) return '#808080';
+  const nw = weights.map(w => w / totalW); // normalized
+  const mixed = [0,1,2].map(ch => {
+    let prod = 1;
+    for (let i = 0; i < linears.length; i++) {
+      prod *= Math.pow(Math.max(linears[i][ch], eps), nw[i]);
+    }
+    return prod;
+  });
+  // Slight darkening proportional to number of pigments mixed
+  const darkFactor = Math.max(0.7, 1 - hexColors.length * 0.03);
+  return rgbToHex(...mixed.map(c => toSrgb(c * darkFactor)));
+}
+
+function hexToHsl(hex){
+  const[r,g,b]=hexToRgb(hex).map(v=>v/255);
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0,s=0,l=(max+min)/2;
+  if(d>0){s=l>0.5?d/(2-max-min):d/(max+min);if(max===r)h=((g-b)/d+(g<b?6:0))/6;else if(max===g)h=((b-r)/d+2)/6;else h=((r-g)/d+4)/6;}
+  return{h:h*360,s,l};
+}
+
+// ── Gamut Rotation & Flip ──
+// Default: yellow at top, flipped horizontally so warm colors on the right (artist convention)
+let rotationDeg = 128;
+let flipH = true, flipV = false;
+let isDragging = false, dragStartAngle = 0, rotationAtDragStart = 0;
+
+(function initGamutDrag(){
+  const canvas = document.getElementById('gamutCanvas');
+  function canvasXY(e){
+    const rect=canvas.getBoundingClientRect();
+    const sx=canvas.width/rect.width, sy=canvas.height/rect.height;
+    const cx=e.touches?e.touches[0].clientX:e.clientX, cy=e.touches?e.touches[0].clientY:e.clientY;
+    return{x:(cx-rect.left)*sx,y:(cy-rect.top)*sy};
+  }
+  function angleFromCenter(x,y){
+    return Math.atan2(y-canvas.height/2,x-canvas.width/2)*180/Math.PI;
+  }
+  let velocity=0, lastAngle=0, lastTime=0, animFrame=null;
+  let downPos=null; // track click start position for blend-mode hit detection
+  function onDown(e){
+    e.preventDefault();
+    if(animFrame){cancelAnimationFrame(animFrame);animFrame=null;}
+    velocity=0;
+    const{x,y}=canvasXY(e);
+    downPos={x,y};
+    isDragging=true; dragStartAngle=angleFromCenter(x,y);
+    lastAngle=dragStartAngle; lastTime=performance.now();
+    rotationAtDragStart=rotationDeg;
+    canvas.classList.add('dragging');
+    const hint=document.getElementById('gamutHint'); if(hint)hint.style.opacity='0';
+  }
+  function onMove(e){
+    if(!isDragging)return; e.preventDefault();
+    const{x,y}=canvasXY(e);
+    const ca=angleFromCenter(x,y);
+    let delta=ca-dragStartAngle;
+    if(delta>180)delta-=360;if(delta<-180)delta+=360;
+    // When flipped, reverse the drag direction
+    rotationDeg = rotationAtDragStart + (flipH ? -delta : delta);
+    const now=performance.now();
+    let ad=ca-lastAngle;if(ad>180)ad-=360;if(ad<-180)ad+=360;
+    const dt=now-lastTime; if(dt>0)velocity=(flipH?-ad:ad)/dt*16;
+    lastAngle=ca; lastTime=now;
+    drawGamut();
+  }
+  function onUp(e){
+    if(!isDragging)return; isDragging=false; canvas.classList.remove('dragging');
+    // Detect click (minimal movement) for blend mode paint selection
+    if(blendMode && downPos){
+      const up = e.changedTouches ? {x:(e.changedTouches[0].clientX-canvas.getBoundingClientRect().left)*(canvas.width/canvas.getBoundingClientRect().width), y:(e.changedTouches[0].clientY-canvas.getBoundingClientRect().top)*(canvas.height/canvas.getBoundingClientRect().height)} : (e.clientX !== undefined ? {x:(e.clientX-canvas.getBoundingClientRect().left)*(canvas.width/canvas.getBoundingClientRect().width), y:(e.clientY-canvas.getBoundingClientRect().top)*(canvas.height/canvas.getBoundingClientRect().height)} : null);
+      const dx=up?(up.x-downPos.x):999, dy=up?(up.y-downPos.y):999;
+      if(Math.sqrt(dx*dx+dy*dy) < 15) {
+        // Hit-test enabled paint dots (use last drawn positions from drawGamut)
+        const hitIdx = hitTestPaintDot(downPos.x, downPos.y);
+        if(hitIdx !== null) { downPos=null; toggleBlendPaint(hitIdx); return; }
+      }
+    }
+    downPos=null;
+    if(Math.abs(velocity)>0.2){
+      function coast(){velocity*=0.95;rotationDeg+=velocity;drawGamut();
+        if(Math.abs(velocity)>0.05)animFrame=requestAnimationFrame(coast);else animFrame=null;}
+      animFrame=requestAnimationFrame(coast);
+    }
+  }
+  canvas.addEventListener('mousedown',onDown);
+  window.addEventListener('mousemove',onMove);
+  window.addEventListener('mouseup',onUp);
+  canvas.addEventListener('touchstart',onDown,{passive:false});
+  window.addEventListener('touchmove',onMove,{passive:false});
+  window.addEventListener('touchend',onUp);
+})();
+
+document.getElementById('btnFlipH').addEventListener('click',function(){
+  flipH=!flipH;this.classList.toggle('active',flipH);drawGamut();
+});
+document.getElementById('btnFlipV').addEventListener('click',function(){
+  flipV=!flipV;this.classList.toggle('active',flipV);drawGamut();
+});
+document.getElementById('btnReset').addEventListener('click',function(){
+  rotationDeg=128;flipH=true;flipV=false;
+  document.getElementById('btnFlipH').classList.add('active');
+  document.getElementById('btnFlipV').classList.remove('active');
+  drawGamut();
+});
+// Set initial button state
+document.getElementById('btnFlipH').classList.add('active');
+
+// ── Blend Mode ──
+let blendMode = false;
+let blendSelection = []; // indices into paintState
+let lastPaintPositions = []; // cached from drawGamut for hit testing
+
+function hitTestPaintDot(x, y) {
+  const canvas = document.getElementById('gamutCanvas');
+  const hitR = 20 * (canvas.width / 1040); // scale with canvas
+  let bestIdx = null, bestDist = Infinity;
+  lastPaintPositions.forEach(pp => {
+    if (!paintState[pp.idx].enabled) return;
+    const dx = x - pp.x, dy = y - pp.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < hitR && dist < bestDist) { bestDist = dist; bestIdx = pp.idx; }
+  });
+  return bestIdx;
+}
+
+document.getElementById('btnBlend').addEventListener('click', function() {
+  blendMode = !blendMode;
+  this.classList.toggle('blend-active', blendMode);
+  document.getElementById('blendBar').classList.toggle('visible', blendMode);
+  if (!blendMode) { blendSelection = []; }
+  updateBlendChips();
+  buildPaintList();
+  drawGamut();
+});
+
+function toggleBlendPaint(idx) {
+  const pos = blendSelection.indexOf(idx);
+  if (pos >= 0) blendSelection.splice(pos, 1);
+  else blendSelection.push(idx);
+  updateBlendChips();
+  buildPaintList();
+  drawGamut();
+}
+
+function updateBlendChips() {
+  const container = document.getElementById('blendChips');
+  container.innerHTML = '';
+  blendSelection.forEach(idx => {
+    const chip = document.createElement('span');
+    chip.className = 'blend-chip';
+    chip.innerHTML = `<span class="chip-swatch" style="background:${paintState[idx].hex}"></span>${paintState[idx].name.split(' ').slice(0,2).join(' ')}<span class="chip-remove" data-idx="${idx}">&times;</span>`;
+    container.appendChild(chip);
+  });
+  // Hint text
+  const hint = document.getElementById('blendHint');
+  if (blendSelection.length === 0) hint.textContent = 'click paints in sidebar or on wheel';
+  else if (blendSelection.length === 1) hint.textContent = 'add at least 1 more';
+  else if (blendSelection.length >= 6) hint.textContent = 'center may get muddy with 6+ paints';
+  else hint.textContent = '';
+  // Chip remove handlers
+  container.querySelectorAll('.chip-remove').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleBlendPaint(parseInt(el.dataset.idx));
+    });
+  });
+}
+
+// ── Gamut Drawing ──
+function drawGamut(){
+  const canvas=document.getElementById('gamutCanvas');
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,radius=w*0.42;
+  const S=w/1040; // scale factor for all pixel sizes (designed at 1040)
+
+  ctx.clearRect(0,0,w,h);
+
+  function transformAngle(deg){
+    let a=deg+rotationDeg;
+    if(flipH)a=-a; if(flipV)a=180-a;
+    return a;
+  }
+
+  // Color wheel background
+  for(let a=0;a<360;a++){
+    const t=transformAngle(a)*Math.PI/180;
+    ctx.beginPath();ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,radius,t,t+Math.PI/180+0.01);ctx.closePath();
+    const grad=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
+    grad.addColorStop(0,`hsla(${a},10%,88%,0.25)`);
+    grad.addColorStop(0.7,`hsla(${a},55%,60%,0.1)`);
+    grad.addColorStop(1,`hsla(${a},70%,50%,0.15)`);
+    ctx.fillStyle=grad;ctx.fill();
+  }
+
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
+  ctx.strokeStyle='rgba(0,0,0,0.06)';ctx.lineWidth=1*S;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-8*S,cy);ctx.lineTo(cx+8*S,cy);
+  ctx.moveTo(cx,cy-8*S);ctx.lineTo(cx,cy+8*S);
+  ctx.strokeStyle='rgba(0,0,0,0.08)';ctx.lineWidth=1*S;ctx.stroke();
+
+  function hueToPos(h,s){
+    const rad=transformAngle(h-90)*Math.PI/180;
+    const dist=radius*Math.min(s*1.2,0.95);
+    return{x:cx+Math.cos(rad)*dist,y:cy+Math.sin(rad)*dist};
+  }
+
+  // Only draw enabled paints
+  const enabled = getEnabledIndices();
+  const paintPos = paintState.map((p,i)=>{
+    const hs=hexToHsl(p.hex);
+    return{...hueToPos(hs.h,hs.s),idx:i,hue:hs.h,sat:hs.s,enabled:p.enabled};
+  });
+  lastPaintPositions = paintPos; // cache for hit testing
+
+  // Convex hull of enabled paints
+  const enabledPos = paintPos.filter(p=>p.enabled);
+  if(enabledPos.length>2){
+    function cross(O,A,B){return(A.x-O.x)*(B.y-O.y)-(A.y-O.y)*(B.x-O.x);}
+    const pts=[...enabledPos].sort((a,b)=>a.x-b.x||a.y-b.y);
+    const lo=[];for(const p of pts){while(lo.length>=2&&cross(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+    const up=[];for(const p of[...pts].reverse()){while(up.length>=2&&cross(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+    const hull=lo.slice(0,-1).concat(up.slice(0,-1));
+    ctx.beginPath();ctx.moveTo(hull[0].x,hull[0].y);
+    hull.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();
+    ctx.fillStyle='rgba(74,103,65,0.06)';ctx.fill();
+    ctx.strokeStyle='rgba(74,103,65,0.25)';ctx.lineWidth=2*S;
+    ctx.setLineDash([6*S,6*S]);ctx.stroke();ctx.setLineDash([]);
+  }
+
+  // ── Blend mode rendering ──
+  if (blendMode && blendSelection.length >= 2) {
+    const blendPos = blendSelection.map(idx => paintPos[idx]).filter(p => p);
+    const blendHexes = blendSelection.map(idx => paintState[idx].hex);
+
+    if (blendPos.length >= 2) {
+      const blendLinears = blendHexes.map(h => hexToRgb(h).map(toLinear));
+      const eps = 0.001;
+      const darkFactor = Math.max(0.7, 1 - blendSelection.length * 0.03);
+      const SCALE = 4;
+      const bw = Math.ceil(w / SCALE), bh = Math.ceil(h / SCALE);
+      const offscreen = document.createElement('canvas');
+      offscreen.width = bw; offscreen.height = bh;
+      const octx = offscreen.getContext('2d');
+      const imgData = octx.createImageData(bw, bh);
+      const data = imgData.data;
+
+      // For 2 paints: render a thick blended line (capsule shape)
+      // For 3+: render filled convex hull
+      const isLine = blendPos.length === 2;
+      const LINE_HALF_W = 24*S; // half-width of the blend line in full-res px
+
+      let bhull, inShape;
+      if (isLine) {
+        // Capsule: rectangle + semicircles at endpoints
+        const ax=blendPos[0].x, ay=blendPos[0].y, bx=blendPos[1].x, by=blendPos[1].y;
+        const ldx=bx-ax, ldy=by-ay, len=Math.sqrt(ldx*ldx+ldy*ldy)||1;
+        const nx=-ldy/len, ny=ldx/len; // perpendicular normal
+        inShape = function(px,py) {
+          // Distance from point to line segment
+          const t = Math.max(0, Math.min(1, ((px-ax)*ldx + (py-ay)*ldy) / (len*len)));
+          const projX = ax + t*ldx, projY = ay + t*ldy;
+          const dd = (px-projX)*(px-projX) + (py-projY)*(py-projY);
+          return dd <= LINE_HALF_W * LINE_HALF_W;
+        };
+      } else {
+        const crossB = (O,A,B) => (A.x-O.x)*(B.y-O.y)-(A.y-O.y)*(B.x-O.x);
+        const bpts=[...blendPos].sort((a,b)=>a.x-b.x||a.y-b.y);
+        const blo=[];for(const p of bpts){while(blo.length>=2&&crossB(blo[blo.length-2],blo[blo.length-1],p)<=0)blo.pop();blo.push(p);}
+        const bup=[];for(const p of[...bpts].reverse()){while(bup.length>=2&&crossB(bup[bup.length-2],bup[bup.length-1],p)<=0)bup.pop();bup.push(p);}
+        bhull=blo.slice(0,-1).concat(bup.slice(0,-1));
+        // Pad the hull outward slightly so edges aren't razor-thin
+        const hcx=bhull.reduce((s,p)=>s+p.x,0)/bhull.length;
+        const hcy=bhull.reduce((s,p)=>s+p.y,0)/bhull.length;
+        const PAD = 12*S;
+        const padHull = bhull.map(p => {
+          const dx=p.x-hcx, dy=p.y-hcy, d=Math.sqrt(dx*dx+dy*dy)||1;
+          return {x:p.x+dx/d*PAD, y:p.y+dy/d*PAD};
+        });
+        inShape = function(px,py){
+          for(let i=0;i<padHull.length;i++){
+            const j=(i+1)%padHull.length;
+            if((padHull[j].x-padHull[i].x)*(py-padHull[i].y)-(padHull[j].y-padHull[i].y)*(px-padHull[i].x)<0)return false;
+          }
+          return true;
+        };
+      }
+
+      // Bounding box
+      let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+      if (isLine) {
+        blendPos.forEach(p=>{
+          if(p.x-LINE_HALF_W<minX)minX=p.x-LINE_HALF_W;if(p.x+LINE_HALF_W>maxX)maxX=p.x+LINE_HALF_W;
+          if(p.y-LINE_HALF_W<minY)minY=p.y-LINE_HALF_W;if(p.y+LINE_HALF_W>maxY)maxY=p.y+LINE_HALF_W;
+        });
+      } else {
+        bhull.forEach(p=>{if(p.x<minX)minX=p.x-12*S;if(p.x>maxX)maxX=p.x+12*S;if(p.y<minY)minY=p.y-12*S;if(p.y>maxY)maxY=p.y+12*S;});
+      }
+
+      const sMinX=Math.max(0,Math.floor(minX/SCALE)), sMaxX=Math.min(bw-1,Math.ceil(maxX/SCALE));
+      const sMinY=Math.max(0,Math.floor(minY/SCALE)), sMaxY=Math.min(bh-1,Math.ceil(maxY/SCALE));
+
+      for(let sy=sMinY;sy<=sMaxY;sy++){
+        for(let sx=sMinX;sx<=sMaxX;sx++){
+          const fx=sx*SCALE+SCALE/2, fy=sy*SCALE+SCALE/2;
+          if(!inShape(fx,fy))continue;
+
+          let weights=[], totalW=0;
+          blendPos.forEach((bp,i)=>{
+            const dx=fx-bp.x, dy=fy-bp.y;
+            const dist=Math.sqrt(dx*dx+dy*dy);
+            const wt = dist < 1 ? 1000 : 1/(dist*dist);
+            weights.push(wt);totalW+=wt;
+          });
+
+          let r=1,g=1,b=1;
+          for(let i=0;i<blendLinears.length;i++){
+            const nw=weights[i]/totalW;
+            r*=Math.pow(Math.max(blendLinears[i][0],eps),nw);
+            g*=Math.pow(Math.max(blendLinears[i][1],eps),nw);
+            b*=Math.pow(Math.max(blendLinears[i][2],eps),nw);
+          }
+          r*=darkFactor;g*=darkFactor;b*=darkFactor;
+
+          const idx=(sy*bw+sx)*4;
+          data[idx]=toSrgb(r);data[idx+1]=toSrgb(g);data[idx+2]=toSrgb(b);data[idx+3]=220;
+        }
+      }
+      octx.putImageData(imgData,0,0);
+
+      ctx.save();
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(offscreen,0,0,bw,bh,0,0,w,h);
+      ctx.restore();
+
+      // Draw outline
+      if (isLine) {
+        ctx.beginPath();ctx.moveTo(blendPos[0].x,blendPos[0].y);ctx.lineTo(blendPos[1].x,blendPos[1].y);
+        ctx.strokeStyle='rgba(139,69,19,0.5)';ctx.lineWidth=2.5*S;ctx.stroke();
+      } else {
+        ctx.beginPath();ctx.moveTo(bhull[0].x,bhull[0].y);
+        bhull.forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();
+        ctx.strokeStyle='rgba(139,69,19,0.5)';ctx.lineWidth=2.5*S;ctx.stroke();
+      }
+    }
+  }
+
+  // Validated mix lines (only between enabled paints)
+  validatedByName.forEach(([na,nb])=>{
+    const ai=nameToIdx(na),bi=nameToIdx(nb);
+    if(ai>=0&&bi>=0&&paintState[ai].enabled&&paintState[bi].enabled){
+      ctx.beginPath();ctx.moveTo(paintPos[ai].x,paintPos[ai].y);
+      ctx.lineTo(paintPos[bi].x,paintPos[bi].y);
+      ctx.strokeStyle='rgba(74,103,65,0.1)';ctx.lineWidth=1*S;ctx.stroke();
+    }
+  });
+
+  // Gap zone indicators
+  const gapZones=[
+    {h:25,s:0.5,label:"Earth tones"},{h:197,s:0.4,label:"Sky blue"},
+    {h:240,s:0.15,label:"Deep darks"},{h:40,s:0.25,label:"Muted tones"},
+    {h:174,s:0.65,label:"Turquoise"},
+  ];
+  gapZones.forEach(gz=>{
+    const pos=hueToPos(gz.h,gz.s);
+    ctx.beginPath();ctx.arc(pos.x,pos.y,22*S,0,Math.PI*2);
+    ctx.strokeStyle='rgba(180,80,80,0.25)';ctx.lineWidth=2*S;
+    ctx.setLineDash([3*S,3*S]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(180,80,80,0.5)';ctx.font=`bold ${Math.round(11*S)}px sans-serif`;
+    ctx.textAlign='center';ctx.fillText(gz.label,pos.x,pos.y+32*S);
+  });
+
+  // Paint dots — enabled big, disabled small and faded
+  // In blend mode, highlight selected paints with a ring
+  paintPos.forEach((pos,i)=>{
+    const p=paintState[i];
+    const isBlendSelected = blendMode && blendSelection.includes(i);
+    if(p.enabled){
+      if(isBlendSelected){
+        ctx.beginPath();ctx.arc(pos.x,pos.y,18*S,0,Math.PI*2);
+        ctx.strokeStyle='#8b4513';ctx.lineWidth=3*S;ctx.stroke();
+        ctx.beginPath();ctx.arc(pos.x,pos.y,18*S,0,Math.PI*2);
+        ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=1*S;ctx.stroke();
+      }
+      ctx.beginPath();ctx.arc(pos.x,pos.y,14*S,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fill();
+      ctx.beginPath();ctx.arc(pos.x,pos.y,11*S,0,Math.PI*2);
+      ctx.fillStyle=p.hex;ctx.fill();
+      ctx.strokeStyle=blendMode?'rgba(139,69,19,0.4)':'rgba(0,0,0,0.2)';
+      ctx.lineWidth=2*S;ctx.stroke();
+      ctx.fillStyle='#444';ctx.font=`${Math.round(12*S)}px Georgia`;ctx.textAlign='center';
+      const ly=pos.y<cy?pos.y-20*S:pos.y+26*S;
+      ctx.fillText(p.name.split(' ').slice(0,2).join(' '),pos.x,ly);
+    } else {
+      ctx.beginPath();ctx.arc(pos.x,pos.y,6*S,0,Math.PI*2);
+      ctx.fillStyle=p.hex;ctx.globalAlpha=0.25;ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,0.1)';ctx.lineWidth=1*S;ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+  });
+
+  // Selected mix point
+  if(selectedA!==null&&selectedB!==null&&paintState[selectedA].enabled&&paintState[selectedB].enabled){
+    const key=getMixKey(selectedA,selectedB),data=mixData[key]||{};
+    const ratio=data.ratio!=null?data.ratio/100:0.5;
+    const mhex=mixColors(paintState[selectedA].hex,paintState[selectedB].hex,ratio);
+    const hs=hexToHsl(mhex),pos=hueToPos(hs.h,hs.s);
+    // Line connecting the two paints
+    ctx.beginPath();ctx.moveTo(paintPos[selectedA].x,paintPos[selectedA].y);
+    ctx.lineTo(paintPos[selectedB].x,paintPos[selectedB].y);
+    ctx.strokeStyle='rgba(45,74,62,0.4)';ctx.lineWidth=3*S;ctx.stroke();
+    // Mix result dot
+    ctx.beginPath();ctx.arc(pos.x,pos.y,14*S,0,Math.PI*2);
+    ctx.fillStyle=mhex;ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=4*S;ctx.stroke();
+    ctx.strokeStyle='#333';ctx.lineWidth=2*S;ctx.stroke();
+  }
+}
+
+// ── Matrix ──
+let selectedA=null, selectedB=null;
+
+function buildMatrix(){
+  const table=document.getElementById('mixMatrix');
+  table.innerHTML='';
+  const enabled=getEnabledIndices();
+  if(enabled.length<2){table.innerHTML='<tr><td style="padding:20px;color:#aaa;font-style:italic;">Enable at least 2 paints</td></tr>';return;}
+
+  const hr=document.createElement('tr');
+  hr.appendChild(document.createElement('th'));
+  enabled.forEach(i=>{
+    const th=document.createElement('th');th.className='col-header';
+    th.innerHTML=`<span class="header-swatch" style="background:${paintState[i].hex}"></span>${paintState[i].name}`;
+    hr.appendChild(th);
+  });
+  table.appendChild(hr);
+
+  enabled.forEach(ri=>{
+    const tr=document.createElement('tr');
+    const rth=document.createElement('th');rth.className='row-header';
+    rth.innerHTML=`${paintState[ri].name}<span class="header-swatch" style="background:${paintState[ri].hex}"></span>`;
+    tr.appendChild(rth);
+    enabled.forEach(ci=>{
+      const td=document.createElement('td');
+      if(ri===ci){td.style.background=paintState[ri].hex;td.className='diagonal';td.title=paintState[ri].name+' (pure)';}
+      else{
+        const key=getMixKey(ri,ci),data=mixData[key]||{};
+        const r2=ri<ci?(data.ratio!=null?data.ratio/100:0.5):(data.ratio!=null?1-data.ratio/100:0.5);
+        td.style.background=mixColors(paintState[ri].hex,paintState[ci].hex,r2);
+        if(VALIDATED.has(`${ri}-${ci}`)||data.validated){
+          const m=document.createElement('span');m.className='validated-mark';m.textContent='✓';td.appendChild(m);
+        }
+        td.addEventListener('click',()=>selectCell(ri,ci));
+        td.addEventListener('mouseenter',e=>showTooltip(e,ri,ci));
+        td.addEventListener('mouseleave',hideTooltip);
+      }
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+}
+
+function selectCell(ri,ci){
+  if(ri===ci)return;
+  selectedA=ri;selectedB=ci;
+  document.querySelectorAll('.matrix td').forEach(td=>td.classList.remove('selected'));
+  // Find the cell in the table (indices are based on enabled list)
+  const enabled=getEnabledIndices();
+  const rowIdx=enabled.indexOf(ri), colIdx=enabled.indexOf(ci);
+  const rows=document.querySelectorAll('.matrix tr');
+  if(rows[rowIdx+1]){const cells=rows[rowIdx+1].querySelectorAll('td');if(cells[colIdx])cells[colIdx].classList.add('selected');}
+  updateMixPreview();drawGamut();
+}
+
+function updateMixPreview(){
+  if(selectedA===null||selectedB===null)return;
+  if(!paintState[selectedA].enabled||!paintState[selectedB].enabled){
+    document.getElementById('mixPreview').innerHTML='<div class="empty-state">Selected paint is disabled</div>';
+    document.getElementById('ratioControl').style.display='none';
+    document.getElementById('actionButtons').style.display='none';
+    return;
+  }
+  const key=getMixKey(selectedA,selectedB),data=mixData[key]||{};
+  const ratio=data.ratio!=null?data.ratio:50;
+  const hex=mixColors(paintState[selectedA].hex,paintState[selectedB].hex,ratio/100);
+  document.getElementById('mixPreview').innerHTML=`
+    <div class="mix-swatch" style="background:${hex}"></div>
+    <div class="mix-label"><strong>${paintState[selectedA].name}</strong><br>+<br><strong>${paintState[selectedB].name}</strong></div>
+    <div class="mix-hex">${hex.toUpperCase()}</div>
+    ${data.note?`<div class="mix-name">"${data.note}"</div>`:'<div class="mix-name">click "Add Note" to name this mix</div>'}
+  `;
+  const rc=document.getElementById('ratioControl');rc.style.display='block';
+  const sl=document.getElementById('ratioSlider');sl.value=ratio;
+  sl.style.setProperty('--color-a',paintState[selectedA].hex);
+  sl.style.setProperty('--color-b',paintState[selectedB].hex);
+  document.getElementById('dotA').style.background=paintState[selectedA].hex;
+  document.getElementById('dotB').style.background=paintState[selectedB].hex;
+  document.getElementById('ratioNameA').textContent=paintState[selectedA].name.split(' ')[0];
+  document.getElementById('ratioNameB').textContent=paintState[selectedB].name.split(' ')[0];
+  updateRatioText(ratio);
+  document.getElementById('actionButtons').style.display='flex';
+  const btnV=document.getElementById('btnValidate');
+  const isV=VALIDATED.has(`${selectedA}-${selectedB}`)||data.validated;
+  btnV.textContent=isV?'Tested ✓':'Mark as Tested';
+  btnV.className=isV?'btn active':'btn';
+}
+
+function updateRatioText(val){
+  const v=parseInt(val);
+  const inA=document.getElementById('ratioInputA'), inB=document.getElementById('ratioInputB');
+  if(v===0){ inA.value='1'; inB.value='0'; }
+  else if(v===100){ inA.value='0'; inB.value='1'; }
+  else{
+    const a=100-v, b=v, gcd=(x,y)=>y===0?x:gcd(y,x%y), g=gcd(a,b);
+    inA.value=a/g; inB.value=b/g;
+  }
+}
+
+// ── Events ──
+function applyRatio(ratio) {
+  if(selectedA===null)return;
+  const key=getMixKey(selectedA,selectedB);
+  if(!mixData[key])mixData[key]={};
+  mixData[key].ratio=Math.round(ratio);saveMixData();
+  document.getElementById('ratioSlider').value=Math.round(ratio);
+  updateRatioText(Math.round(ratio));updateMixPreview();buildMatrix();drawGamut();
+  // Re-highlight
+  const enabled=getEnabledIndices(),ri=enabled.indexOf(selectedA),ci=enabled.indexOf(selectedB);
+  const rows=document.querySelectorAll('.matrix tr');
+  if(rows[ri+1]){const cells=rows[ri+1].querySelectorAll('td');if(cells[ci])cells[ci].classList.add('selected');}
+}
+
+document.getElementById('ratioSlider').addEventListener('input',function(){
+  applyRatio(parseInt(this.value));
+});
+
+// Ratio text inputs — parse "A : B" and convert to slider value (B% of total)
+function handleRatioInput() {
+  const a = parseFloat(document.getElementById('ratioInputA').value) || 0;
+  const b = parseFloat(document.getElementById('ratioInputB').value) || 0;
+  if (a + b <= 0) return;
+  const sliderVal = (b / (a + b)) * 100;
+  applyRatio(sliderVal);
+}
+document.getElementById('ratioInputA').addEventListener('change', handleRatioInput);
+document.getElementById('ratioInputB').addEventListener('change', handleRatioInput);
+// Also handle Enter key
+document.getElementById('ratioInputA').addEventListener('keydown', function(e){ if(e.key==='Enter') handleRatioInput(); });
+document.getElementById('ratioInputB').addEventListener('keydown', function(e){ if(e.key==='Enter') handleRatioInput(); });
+
+document.getElementById('btnValidate').addEventListener('click',function(){
+  if(selectedA===null)return;
+  const key=getMixKey(selectedA,selectedB);
+  if(!mixData[key])mixData[key]={};
+  mixData[key].validated=!mixData[key].validated;
+  if(mixData[key].validated){VALIDATED.add(`${selectedA}-${selectedB}`);VALIDATED.add(`${selectedB}-${selectedA}`);}
+  saveMixData();updateMixPreview();buildMatrix();updateStats();
+  const enabled=getEnabledIndices(),ri=enabled.indexOf(selectedA),ci=enabled.indexOf(selectedB);
+  const rows=document.querySelectorAll('.matrix tr');
+  if(rows[ri+1]){const cells=rows[ri+1].querySelectorAll('td');if(cells[ci])cells[ci].classList.add('selected');}
+});
+
+document.getElementById('btnNotes').addEventListener('click',function(){
+  if(selectedA===null)return;
+  const key=getMixKey(selectedA,selectedB),existing=mixData[key]?.note||'';
+  const note=prompt(`Name this mix (${paintState[selectedA].name} + ${paintState[selectedB].name}):`,existing);
+  if(note!==null){if(!mixData[key])mixData[key]={};mixData[key].note=note;saveMixData();updateMixPreview();}
+});
+
+document.getElementById('matrixToggle').addEventListener('click',function(){
+  const wrap=document.getElementById('matrixWrap'),arrow=this.querySelector('.arrow');
+  if(wrap.style.display==='none'){wrap.style.display='block';arrow.classList.add('open');}
+  else{wrap.style.display='none';arrow.classList.remove('open');}
+});
+
+// ── Paint Palette List ──
+function buildPaintList(){
+  const container=document.getElementById('paintList');
+  container.innerHTML='';
+  const paletteEl = container.closest('.paint-palette');
+  paletteEl.classList.toggle('blend-active-mode', blendMode);
+  const groups=['Yellows','Oranges & Reds','Violets','Blues','Greens','Neutrals'];
+  groups.forEach(group=>{
+    const label=document.createElement('div');label.className='paint-group-label';label.textContent=group;
+    container.appendChild(label);
+    const ul=document.createElement('ul');
+    paintState.forEach((p,i)=>{
+      if(p.group!==group)return;
+      const isBlendSel = blendMode && blendSelection.includes(i);
+      const li=document.createElement('li');
+      li.className = (p.enabled?'enabled':'disabled') + (isBlendSel?' blend-selected':'');
+      if (blendMode && p.enabled) {
+        // In blend mode: show blend indicator instead of enable/disable check
+        li.innerHTML=`
+          <span class="toggle-check">${isBlendSel?'✓':''}</span>
+          <span class="swatch" style="background:${p.hex}"></span>
+          ${p.name}
+          ${p.owned?'<span class="owned-tag">OWNED</span>':''}
+          <span class="pigment-code">${p.pigment}</span>
+        `;
+      } else {
+        li.innerHTML=`
+          <span class="toggle-check">${p.enabled?'✓':''}</span>
+          <span class="swatch" style="background:${p.hex}"></span>
+          ${p.name}
+          ${p.owned?'<span class="owned-tag">OWNED</span>':''}
+          <span class="pigment-code">${p.pigment}</span>
+        `;
+      }
+      li.addEventListener('click',()=>{
+        if (blendMode && p.enabled) {
+          toggleBlendPaint(i);
+          return;
+        }
+        p.enabled=!p.enabled;
+        savePaintState();
+        buildPaintList();buildMatrix();drawGamut();updateStats();
+      });
+      ul.appendChild(li);
+    });
+    container.appendChild(ul);
+  });
+}
+
+// Palette bulk actions
+document.getElementById('btnOwned').addEventListener('click',()=>{
+  paintState.forEach(p=>p.enabled=p.owned);
+  savePaintState();buildPaintList();buildMatrix();drawGamut();updateStats();
+});
+document.getElementById('btnAllOn').addEventListener('click',()=>{
+  paintState.forEach(p=>p.enabled=true);
+  savePaintState();buildPaintList();buildMatrix();drawGamut();updateStats();
+});
+document.getElementById('btnAllOff').addEventListener('click',()=>{
+  paintState.forEach(p=>p.enabled=false);
+  savePaintState();buildPaintList();buildMatrix();drawGamut();updateStats();
+});
+
+// ── Tooltip ──
+function showTooltip(e,ri,ci){
+  if(ri===ci)return;const t=document.getElementById('tooltip');
+  t.textContent=`${paintState[ri].name} + ${paintState[ci].name}`;
+  t.style.display='block';t.style.left=(e.clientX+12)+'px';t.style.top=(e.clientY-8)+'px';
+}
+function hideTooltip(){document.getElementById('tooltip').style.display='none';}
+
+// ── Gap Analysis ──
+const GAPS=[
+  {title:"Earth Tones & Browns",colors:["#a0522d","#8b6914","#d2b48c"],
+   description:"No earth pigments — you can't easily reach warm browns, raw sienna, or tan. Mixing complements gets muddy rather than the rich, transparent earths that landscape painting relies on.",
+   dsName:"Burnt Sienna",slug:"burnt-sienna"},
+  {title:"Cerulean / Sky Blue",colors:["#87ceeb","#6fb7d4","#a8d8ea"],
+   description:"Your blues are deep & saturated. The light, slightly opaque, granulating sky-blue zone is a gap — diluting Phthalo Blue isn't the same as a true cerulean.",
+   dsName:"Cerulean Blue",slug:"cerulean-blue"},
+  {title:"Deep Darks & Neutrals",colors:["#1a1a2e","#2d3436","#4a4a4a"],
+   description:"No near-black pigment. Mixing Ultramarine + Phthalo Green gets close but lacks depth and convenience. Controlled neutral grays are hard without a dedicated dark.",
+   dsName:"Indigo",slug:"indigo"},
+  {title:"Muted / Desaturated Tones",colors:["#c4a882","#b8a99a","#a89080"],
+   description:"Your palette is almost entirely high-chroma. Realistic scenes need dusty pinks, sage greens, stone grays. Mixing complements to desaturate is unpredictable.",
+   dsName:"Yellow Ochre",slug:"yellow-ochre"},
+  {title:"Turquoise / Teal",colors:["#40e0d0","#20b2aa","#48d1cc"],
+   description:"Between Phthalo Blue and Phthalo Green there's a bright turquoise gap. The mix trends dark. No two-paint combo replicates a true granulating turquoise.",
+   dsName:"Cobalt Teal Blue",slug:"cobalt-teal-blue"},
+];
+
+function buildGapCards(){
+  const container=document.getElementById('gapCards');
+  container.innerHTML='';
+  GAPS.forEach(g=>{
+    const url=dsSearchUrl(g.dsName);
+    const card=document.createElement('div');card.className='gap-card';
+    card.innerHTML=`
+      <div class="gap-swatches">${g.colors.map(c=>`<div class="gap-swatch" style="background:${c}"></div>`).join('')}</div>
+      <div class="gap-text">
+        <h4>${g.title}</h4>
+        <p>${g.description}</p>
+        <div class="recommend">Buy: <a href="${url}" target="_blank" rel="noopener">Daniel Smith ${g.dsName}</a></div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ── Stats ──
+function updateStats(){
+  const enabled=getEnabledIndices();
+  const total=enabled.length*(enabled.length-1)/2;
+  let v=0;
+  for(let ii=0;ii<enabled.length;ii++)for(let jj=ii+1;jj<enabled.length;jj++){
+    const i=enabled[ii],j=enabled[jj];
+    if(VALIDATED.has(`${i}-${j}`)||mixData[getMixKey(i,j)]?.validated)v++;
+  }
+  document.getElementById('statsBar').textContent=total>0?`${v} of ${total} combinations tested (${Math.round(v/total*100)}%)`:'No paints enabled';
+  document.getElementById('headerStats').textContent=total>0?Math.round(v/total*100):'0';
+  document.getElementById('enabledCount').textContent=enabled.length;
+}
+
+// ── Init ──
+buildMatrix();buildPaintList();buildGapCards();drawGamut();updateStats();
+</script>
+</body>
+</html>
