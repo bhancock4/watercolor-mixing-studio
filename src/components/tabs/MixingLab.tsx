@@ -18,7 +18,7 @@ export function MixingLab() {
   const { openAuthModal } = useAuth();
 
   return (
-    <div className="grid grid-cols-[1fr_300px] h-full overflow-hidden max-[1100px]:grid-cols-1">
+    <div className="grid grid-cols-[1fr_300px] gap-x-10 h-full overflow-hidden max-[1100px]:grid-cols-1 max-[1100px]:gap-x-0">
       {/* Main area */}
       <div className="flex flex-col overflow-y-auto">
         <div className="flex gap-5 px-5 pt-0 pb-5 items-start max-[1100px]:flex-col max-[1100px]:items-center">
