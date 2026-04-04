@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import type { CustomColor, PaletteItem, PaletteWithItems, ResolvedPaletteItem } from '@/types/library';
+import type { CustomColor, Painting, PaletteItem, PaletteWithItems, ResolvedPaletteItem } from '@/types/library';
 import { ALL_PAINTS } from '@/data/paints';
 import * as db from '@/lib/supabase/database';
+import { uploadPaintingImage, getPaintingImageUrl, deletePaintingImage } from '@/lib/supabase/storage';
 
 interface ColorLibraryState {
   colors: CustomColor[];
   palettes: PaletteWithItems[];
+  paintings: Painting[];
   loading: boolean;
 
   // Color library actions
@@ -30,10 +32,21 @@ interface ColorLibraryState {
   removePaletteItem: (paletteId: string, itemId: string) => Promise<void>;
   movePaletteItem: (paletteId: string, fromIndex: number, toIndex: number) => Promise<void>;
 
+  // Painting actions
+  uploadPainting: (userId: string, file: File, title: string, paletteId?: string | null) => Promise<Painting | null>;
+  updatePaintingInfo: (id: string, updates: { title?: string; palette_id?: string | null }) => Promise<void>;
+  deletePaintingFull: (id: string) => Promise<void>;
+
   // Save color modal state
   showSaveModal: boolean;
   openSaveModal: () => void;
   closeSaveModal: () => void;
+
+  // Upload painting modal state
+  showUploadModal: boolean;
+  uploadModalPaletteId: string | null;
+  openUploadModal: (paletteId?: string | null) => void;
+  closeUploadModal: () => void;
 }
 
 function resolveItem(item: PaletteItem, colors: CustomColor[]): ResolvedPaletteItem {
@@ -51,17 +64,23 @@ function resolveItem(item: PaletteItem, colors: CustomColor[]): ResolvedPaletteI
 export const useColorLibrary = create<ColorLibraryState>((set, get) => ({
   colors: [],
   palettes: [],
+  paintings: [],
   loading: false,
   showSaveModal: false,
+  showUploadModal: false,
+  uploadModalPaletteId: null,
 
   openSaveModal: () => set({ showSaveModal: true }),
   closeSaveModal: () => set({ showSaveModal: false }),
+  openUploadModal: (paletteId) => set({ showUploadModal: true, uploadModalPaletteId: paletteId ?? null }),
+  closeUploadModal: () => set({ showUploadModal: false, uploadModalPaletteId: null }),
 
   loadLibrary: async (userId) => {
     set({ loading: true });
-    const [colors, palettes] = await Promise.all([
+    const [colors, palettes, paintings] = await Promise.all([
       db.fetchCustomColors(userId),
       db.fetchPalettes(userId),
+      db.fetchPaintings(userId),
     ]);
 
     // Load items for all palettes
@@ -72,10 +91,18 @@ export const useColorLibrary = create<ColorLibraryState>((set, get) => ({
       }),
     );
 
-    set({ colors, palettes: palettesWithItems, loading: false });
+    // Resolve image URLs for paintings
+    const paintingsWithUrls = await Promise.all(
+      paintings.map(async (p) => {
+        const url = await getPaintingImageUrl(p.image_path);
+        return { ...p, image_url: url ?? undefined };
+      }),
+    );
+
+    set({ colors, palettes: palettesWithItems, paintings: paintingsWithUrls, loading: false });
   },
 
-  clearLibrary: () => set({ colors: [], palettes: [], loading: false }),
+  clearLibrary: () => set({ colors: [], palettes: [], paintings: [], loading: false }),
 
   saveColor: async (params) => {
     const color = await db.createCustomColor(params);
@@ -170,5 +197,41 @@ export const useColorLibrary = create<ColorLibraryState>((set, get) => ({
     if (palette) {
       await db.reorderPaletteItems(palette.items.map((i, idx) => ({ id: i.id, sort_order: idx })));
     }
+  },
+
+  // --- Painting actions ---
+
+  uploadPainting: async (userId, file, title, paletteId) => {
+    const imagePath = await uploadPaintingImage(userId, file);
+    if (!imagePath) return null;
+    const painting = await db.createPainting({
+      user_id: userId,
+      title,
+      image_path: imagePath,
+      palette_id: paletteId ?? null,
+    });
+    if (!painting) return null;
+    const imageUrl = await getPaintingImageUrl(imagePath);
+    const withUrl: Painting = { ...painting, image_url: imageUrl ?? undefined };
+    set((s) => ({ paintings: [withUrl, ...s.paintings] }));
+    return withUrl;
+  },
+
+  updatePaintingInfo: async (id, updates) => {
+    await db.updatePainting(id, updates);
+    set((s) => ({
+      paintings: s.paintings.map((p) =>
+        p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p,
+      ),
+    }));
+  },
+
+  deletePaintingFull: async (id) => {
+    const painting = get().paintings.find((p) => p.id === id);
+    if (painting) {
+      await deletePaintingImage(painting.image_path);
+    }
+    await db.deletePainting(id);
+    set((s) => ({ paintings: s.paintings.filter((p) => p.id !== id) }));
   },
 }));

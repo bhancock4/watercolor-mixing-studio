@@ -9,6 +9,7 @@ import { useAuth, initAuth } from '@/hooks/useAuth';
 import { useWatercolorStore } from '@/hooks/usePaintStore';
 import { useColorLibrary } from '@/hooks/useColorLibrary';
 import { SaveColorModal } from '@/components/library/SaveColorModal';
+import { UploadPaintingModal } from '@/components/library/UploadPaintingModal';
 import { syncDown, debouncedSyncUp } from '@/lib/supabase/sync';
 import { ALL_PAINTS } from '@/data/paints';
 
@@ -74,6 +75,7 @@ export default function App() {
       <Header />
       <AuthModal />
       <SaveColorModal />
+      <UploadPaintingModal />
       <nav className="bg-warm-white/80 backdrop-blur-sm border-b border-border px-6 flex gap-0.5">
         {TABS.map((tab) => (
           <button

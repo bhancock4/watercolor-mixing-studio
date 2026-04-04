@@ -1,5 +1,5 @@
 import type { MixDatum } from '@/types/paint';
-import type { CustomColor, Palette, PaletteItem } from '@/types/library';
+import type { CustomColor, Palette, PaletteItem, Painting } from '@/types/library';
 import { supabase } from './client';
 
 // --- Paint Preferences ---
@@ -161,4 +161,44 @@ export async function reorderPaletteItems(items: { id: string; sort_order: numbe
       .update({ sort_order: item.sort_order })
       .eq('id', item.id);
   }
+}
+
+// --- Paintings ---
+
+export async function fetchPaintings(userId: string): Promise<Painting[]> {
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('paintings')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  return (data as Painting[]) ?? [];
+}
+
+export async function createPainting(params: {
+  user_id: string;
+  title: string;
+  image_path: string;
+  palette_id?: string | null;
+}): Promise<Painting | null> {
+  if (!supabase) return null;
+  const { data } = await supabase
+    .from('paintings')
+    .insert(params)
+    .select()
+    .single();
+  return (data as Painting) ?? null;
+}
+
+export async function updatePainting(id: string, updates: { title?: string; palette_id?: string | null }) {
+  if (!supabase) return;
+  await supabase
+    .from('paintings')
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq('id', id);
+}
+
+export async function deletePainting(id: string) {
+  if (!supabase) return;
+  await supabase.from('paintings').delete().eq('id', id);
 }

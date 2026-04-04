@@ -19,8 +19,9 @@ export async function uploadPaintingImage(userId: string, file: File): Promise<s
 
 export async function getPaintingImageUrl(path: string): Promise<string | null> {
   if (!supabase) return null;
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  return data?.publicUrl ?? null;
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+  if (error || !data?.signedUrl) return null;
+  return data.signedUrl;
 }
 
 export async function deletePaintingImage(path: string) {

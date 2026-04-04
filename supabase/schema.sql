@@ -144,17 +144,17 @@ create trigger on_auth_user_created
 -- ============================================================
 -- Storage bucket (create via Dashboard or uncomment below)
 -- ============================================================
--- insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
--- values ('paintings', 'paintings', false, 10485760, array['image/jpeg', 'image/png', 'image/webp']);
+ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+ values ('paintings', 'paintings', false, 10485760, array['image/jpeg', 'image/png', 'image/webp']);
 --
--- create policy "Users upload to own folder"
---   on storage.objects for insert
---   with check (bucket_id = 'paintings' and (storage.foldername(name))[1] = auth.uid()::text);
+ create policy "Users upload to own folder"
+   on storage.objects for insert
+   with check (bucket_id = 'paintings' and (storage.foldername(name))[1] = auth.uid()::text);
 --
--- create policy "Users read own images"
---   on storage.objects for select
---   using (bucket_id = 'paintings' and (storage.foldername(name))[1] = auth.uid()::text);
+ create policy "Users read own images"
+   on storage.objects for select
+   using (bucket_id = 'paintings' and (storage.foldername(name))[1] = auth.uid()::text);
 --
--- create policy "Users delete own images"
---   on storage.objects for delete
---   using (bucket_id = 'paintings' and (storage.foldername(name))[1] = auth.uid()::text);
+ create policy "Users delete own images"
+   on storage.objects for delete
+   using (bucket_id = 'paintings' and (storage.foldername(name))[1] = auth.uid()::text);

@@ -3,10 +3,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useColorLibrary } from '@/hooks/useColorLibrary';
 import { PaletteCard } from '@/components/library/PaletteCard';
 import { PaletteDetail } from '@/components/library/PaletteDetail';
+import { PaintingCard } from '@/components/library/PaintingCard';
 
 export function Palettes() {
   const { user } = useAuth();
-  const { palettes, loading, createPalette } = useColorLibrary();
+  const { palettes, paintings, loading, createPalette, openUploadModal } = useColorLibrary();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
@@ -126,6 +127,47 @@ export function Palettes() {
                 />
               ),
             )}
+          </div>
+        )}
+
+        {/* Reference Images section */}
+        {paintings.length > 0 && (
+          <div className="mt-10">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-display font-semibold text-purple">Reference Images</h2>
+                <span className="text-[11px] font-sans text-text-muted bg-purple-wash px-2 py-0.5 rounded-full">
+                  {paintings.length}
+                </span>
+              </div>
+              <button
+                onClick={() => openUploadModal()}
+                className="px-3.5 py-1.5 rounded-lg text-[12px] font-sans font-medium cursor-pointer transition-all duration-200 border border-gold/50 text-gold-dark bg-gold-wash hover:bg-gold-light/30 hover:border-gold"
+              >
+                + Upload Image
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {paintings.map((painting) => (
+                <PaintingCard key={painting.id} painting={painting} showPaletteLink />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Upload button when no paintings yet but palettes exist */}
+        {paintings.length === 0 && palettes.length > 0 && (
+          <div className="mt-10 text-center">
+            <div className="gold-accent my-3 mx-auto w-16" />
+            <p className="text-[12px] text-text-muted font-sans mb-3">
+              Upload reference images and link them to your palettes.
+            </p>
+            <button
+              onClick={() => openUploadModal()}
+              className="px-4 py-2 rounded-lg text-[12px] font-sans font-medium cursor-pointer transition-all duration-200 border border-gold/50 text-gold-dark bg-gold-wash hover:bg-gold-light/30 hover:border-gold"
+            >
+              + Upload First Image
+            </button>
           </div>
         )}
       </div>

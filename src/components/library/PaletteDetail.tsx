@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useColorLibrary } from '@/hooks/useColorLibrary';
 import { AddItemPicker } from './AddItemPicker';
+import { PaintingCard } from './PaintingCard';
 import type { PaletteWithItems } from '@/types/library';
 
 interface Props {
@@ -9,7 +10,8 @@ interface Props {
 }
 
 export function PaletteDetail({ palette, onCollapse }: Props) {
-  const { updatePalette, deletePalette, removePaletteItem, movePaletteItem } = useColorLibrary();
+  const { updatePalette, deletePalette, removePaletteItem, movePaletteItem, paintings, openUploadModal } = useColorLibrary();
+  const linkedPaintings = paintings.filter((p) => p.palette_id === palette.id);
   const [editingName, setEditingName] = useState(false);
   const [editingDesc, setEditingDesc] = useState(false);
   const [name, setName] = useState(palette.name);
@@ -158,6 +160,33 @@ export function PaletteDetail({ palette, onCollapse }: Props) {
             + Add Color
           </button>
         )}
+
+        {/* Reference images */}
+        <div className="gold-accent" />
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-[13px] font-display font-semibold text-purple">
+              Reference Images
+            </h4>
+            <button
+              onClick={() => openUploadModal(palette.id)}
+              className="text-[11px] font-sans text-purple hover:text-purple-deep cursor-pointer"
+            >
+              + Upload
+            </button>
+          </div>
+          {linkedPaintings.length === 0 ? (
+            <div className="text-[11px] text-text-muted font-sans text-center py-3">
+              No images linked to this palette yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {linkedPaintings.map((painting) => (
+                <PaintingCard key={painting.id} painting={painting} />
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Delete palette */}
         <div className="flex justify-end pt-1">

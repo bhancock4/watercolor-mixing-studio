@@ -56,8 +56,8 @@
   {
     "id": 10,
     "item": "Painting association — upload painting images and link them to palettes, stored in Supabase Storage",
-    "status": "pending",
-    "resolution": null
+    "status": "completed",
+    "resolution": "Upload painting modal with file preview, title input, optional palette picker. PaintingCard with expand for rename/link/unlink/delete. Paintings shown in PaletteDetail (linked) and Palettes tab (all). Signed URLs for private storage bucket. 57 tests passing."
   },
   {
     "id": 11,
