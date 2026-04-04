@@ -8,9 +8,14 @@ import { PaintList } from '@/components/sidebar/PaintList';
 import { PaletteActions } from '@/components/sidebar/PaletteActions';
 import { StatsBar } from '@/components/sidebar/StatsBar';
 import { useWatercolorStore } from '@/hooks/usePaintStore';
+import { useAuth } from '@/hooks/useAuth';
+import { useColorLibrary } from '@/hooks/useColorLibrary';
 
 export function MixingLab() {
   const selection = useWatercolorStore((s) => s.selection);
+  const { user } = useAuth();
+  const { openSaveModal } = useColorLibrary();
+  const { openAuthModal } = useAuth();
 
   return (
     <div className="grid grid-cols-[1fr_300px] h-full overflow-hidden max-[1100px]:grid-cols-1">
@@ -40,7 +45,7 @@ export function MixingLab() {
             {selection.length >= 2 && (
               <button
                 className="w-full px-4 py-3 rounded-xl font-sans text-sm font-medium cursor-pointer transition-all duration-200 bg-gradient-to-r from-purple to-purple-deep text-white shadow-[0_2px_12px_rgba(124,77,171,0.3)] hover:shadow-[0_4px_20px_rgba(124,77,171,0.4)] hover:translate-y-[-1px] active:translate-y-0"
-                onClick={() => alert('Coming soon! This will save to your color library.')}
+                onClick={() => user ? openSaveModal() : openAuthModal()}
               >
                 Save to My Colors
               </button>

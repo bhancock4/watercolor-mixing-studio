@@ -20,8 +20,8 @@
   {
     "id": 4,
     "item": "Supabase backend — auth, Postgres for color library/palettes/mix data, storage for painting images",
-    "status": "pending",
-    "resolution": null
+    "status": "completed",
+    "resolution": "Supabase integrated with nullable client (graceful degradation). Email+password auth with Zustand auth store, AuthModal, UserMenu in header. 7-table schema with RLS (profiles, paint_preferences, mix_data, custom_colors, palettes, palette_items, paintings). Dual-write sync: localStorage immediate + Supabase debounced 1s. First sign-in pushes localStorage to cloud. Storage helpers ready for painting uploads."
   },
   {
     "id": 5,
@@ -44,14 +44,14 @@
   {
     "id": 8,
     "item": "Custom color library — save named colors (paint + ratio combos), CRUD, persist to Supabase",
-    "status": "pending",
-    "resolution": null
+    "status": "completed",
+    "resolution": "SaveColorModal with swatch preview, name input, component paints with ratios. MyColors tab with grid/list toggle. ColorCard and ColorRow components. Inline rename, delete with confirm. useColorLibrary Zustand store with full CRUD. 10 new tests (50 total). Loads on sign-in, clears on sign-out."
   },
   {
     "id": 9,
     "item": "Palette builder — create named palettes as collections of custom colors and/or tube paints",
-    "status": "pending",
-    "resolution": null
+    "status": "completed",
+    "resolution": "Palettes tab with create form, expand/collapse detail view. PaletteDetail with editable name/description, ordered items with up/down reorder, remove items, delete with confirm. AddItemPicker with tabbed dropdown for custom colors and tube paints. 12 new database CRUD functions. Palettes can contain both custom colors and catalog paints."
   },
   {
     "id": 10,
@@ -74,7 +74,7 @@
   {
     "id": 13,
     "item": "Commit everything and push to GitHub + update GitHub Pages deploy for Vite build",
-    "status": "pending",
-    "resolution": null
+    "status": "completed",
+    "resolution": "Committed 51 files, pushed to main. GitHub Pages switched to Actions workflow deployment (builds with Vite)."
   }
 ]

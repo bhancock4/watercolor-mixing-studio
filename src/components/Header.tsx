@@ -1,5 +1,6 @@
 import { useWatercolorStore } from '@/hooks/usePaintStore';
 import { getMixKey } from '@/lib/colorMath';
+import { UserMenu } from '@/components/auth/UserMenu';
 
 export function Header() {
   const paintState = useWatercolorStore((s) => s.paintState);
@@ -19,7 +20,7 @@ export function Header() {
   const pct = total > 0 ? Math.round((validated / total) * 100) : 0;
 
   return (
-    <header className="relative overflow-hidden">
+    <header className="relative z-20">
       {/* Layered gradient background */}
       <div className="absolute inset-0 bg-gradient-to-r from-purple-dark via-purple-deep to-purple-dark" />
       {/* Watercolor wash overlays */}
@@ -77,6 +78,8 @@ export function Header() {
           <span>
             <span className="text-gold-light/70 font-medium">{pct}%</span> explored
           </span>
+          <span className="text-white/20">|</span>
+          <UserMenu />
         </div>
       </div>
     </header>
