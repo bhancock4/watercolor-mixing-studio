@@ -20,6 +20,7 @@ export function RatioControl() {
   const paintState = useWatercolorStore((s) => s.paintState);
   const mixData = useWatercolorStore((s) => s.mixData);
   const setRatio = useWatercolorStore((s) => s.setRatio);
+  const setBlendWeights = useWatercolorStore((s) => s.setBlendWeights);
 
   if (selection.length !== 2) return null;
 
@@ -38,13 +39,17 @@ export function RatioControl() {
     const [a, b] = sliderToRatioText(Math.round(ratio));
     setInputA(a);
     setInputB(b);
-  }, [ratio]);
+    // Sync blendWeights so the wheel marker tracks the ratio
+    setBlendWeights([100 - Math.round(ratio), Math.round(ratio)]);
+  }, [ratio, setBlendWeights]);
 
   const applyRatio = useCallback(
     (newRatio: number) => {
-      setRatio(key, Math.round(newRatio));
+      const r = Math.round(newRatio);
+      setRatio(key, r);
+      setBlendWeights([100 - r, r]);
     },
-    [key, setRatio],
+    [key, setRatio, setBlendWeights],
   );
 
   const handleTextInput = useCallback(() => {

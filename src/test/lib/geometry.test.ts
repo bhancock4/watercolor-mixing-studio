@@ -4,6 +4,7 @@ import {
   convexHull,
   pointInConvexHull,
   pointInCapsule,
+  clampToHull,
   padHull,
 } from '@/lib/geometry';
 
@@ -87,6 +88,46 @@ describe('pointInCapsule', () => {
 
   it('point on perpendicular within width is inside', () => {
     expect(pointInCapsule(0, 0, 10, 0, 3, 5, 2.5)).toBe(true);
+  });
+});
+
+describe('clampToHull', () => {
+  const triangle = convexHull([
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 5, y: 10 },
+  ]);
+
+  it('returns same point when inside hull', () => {
+    const p = clampToHull(triangle, 5, 3);
+    expect(p.x).toBe(5);
+    expect(p.y).toBe(3);
+  });
+
+  it('clamps outside point to nearest edge', () => {
+    const p = clampToHull(triangle, -5, 0);
+    expect(p.x).toBeCloseTo(0);
+    expect(p.y).toBeCloseTo(0);
+  });
+
+  it('projects onto line segment for 2 points', () => {
+    const seg = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+    const p = clampToHull(seg, 5, 5);
+    expect(p.x).toBeCloseTo(5);
+    expect(p.y).toBeCloseTo(0);
+  });
+
+  it('clamps to endpoint for 2 points', () => {
+    const seg = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+    const p = clampToHull(seg, -5, 0);
+    expect(p.x).toBeCloseTo(0);
+    expect(p.y).toBeCloseTo(0);
+  });
+
+  it('returns single point for 1-point hull', () => {
+    const p = clampToHull([{ x: 3, y: 7 }], 10, 20);
+    expect(p.x).toBe(3);
+    expect(p.y).toBe(7);
   });
 });
 

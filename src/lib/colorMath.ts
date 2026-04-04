@@ -73,8 +73,26 @@ export function mixColorsWeighted(
     }
     return prod;
   });
-  const darkFactor = Math.max(0.7, 1 - hexColors.length * 0.03);
+  // Scale darkening by how mixed the blend is — concentrated weights darken less
+  const maxW = Math.max(...nw);
+  const mixedness = 1 - maxW; // 0 = pure single paint, approaches 1 = evenly mixed
+  const darkFactor = Math.max(0.7, 1 - hexColors.length * 0.03 * mixedness);
   return rgbToHex(...(mixed.map((c) => toSrgb(c * darkFactor)) as [number, number, number]));
+}
+
+/**
+ * Simulate watercolor dilution by blending toward paper white.
+ * @param hex - the paint/mix color
+ * @param water - 0 = full strength, 1 = pure paper white
+ */
+export function diluteWithWater(hex: string, water: number): string {
+  if (water <= 0) return hex;
+  const rgb = hexToRgb(hex).map(toLinear);
+  // Paper white in linear space
+  const white = 1.0;
+  // Blend in linear space for perceptual accuracy
+  const diluted = rgb.map((c) => c + (white - c) * water);
+  return rgbToHex(...(diluted.map(toSrgb) as [number, number, number]));
 }
 
 /** Convert hex to HSL { h: 0-360, s: 0-1, l: 0-1 } */

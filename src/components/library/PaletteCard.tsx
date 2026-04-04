@@ -30,20 +30,20 @@ export function PaletteCard({ palette, expanded, onToggle }: Props) {
           </p>
         )}
 
-        {/* Color strip */}
+        {/* Color swatch grid */}
         {palette.items.length > 0 ? (
-          <div className="flex gap-1 overflow-hidden">
-            {palette.items.slice(0, 10).map((item) => (
+          <div className="flex flex-wrap gap-2">
+            {palette.items.slice(0, 12).map((item) => (
               <div
                 key={item.id}
-                className="w-8 h-8 rounded-lg border border-black/5 shrink-0"
+                className="w-20 h-24 rounded-lg border border-black/5 shrink-0 shadow-sm"
                 style={{ backgroundColor: item.hex }}
                 title={item.name}
               />
             ))}
-            {palette.items.length > 10 && (
-              <div className="w-8 h-8 rounded-lg border border-border bg-cream flex items-center justify-center text-[10px] text-text-muted font-sans shrink-0">
-                +{palette.items.length - 10}
+            {palette.items.length > 12 && (
+              <div className="w-20 h-24 rounded-lg border border-border bg-cream flex items-center justify-center text-[11px] text-text-muted font-sans shrink-0">
+                +{palette.items.length - 12}
               </div>
             )}
           </div>

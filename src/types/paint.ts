@@ -3,7 +3,6 @@ export interface Paint {
   hex: string;
   pigment: string;
   group: PaintGroup;
-  owned: boolean;
 }
 
 export interface PaintState extends Paint {
@@ -12,18 +11,22 @@ export interface PaintState extends Paint {
 
 export type PaintGroup =
   | 'Yellows'
-  | 'Oranges & Reds'
+  | 'Oranges'
+  | 'Reds & Pinks'
   | 'Violets'
   | 'Blues'
   | 'Greens'
+  | 'Earth Tones'
   | 'Neutrals';
 
 export const PAINT_GROUPS: PaintGroup[] = [
   'Yellows',
-  'Oranges & Reds',
+  'Oranges',
+  'Reds & Pinks',
   'Violets',
   'Blues',
   'Greens',
+  'Earth Tones',
   'Neutrals',
 ];
 

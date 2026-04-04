@@ -1,5 +1,5 @@
 import { useWatercolorStore } from '@/hooks/usePaintStore';
-import { mixColors, mixColorsWeighted, getMixKey } from '@/lib/colorMath';
+import { mixColors, mixColorsWeighted, diluteWithWater, getMixKey } from '@/lib/colorMath';
 
 const SWATCH_SIZE = 'w-[160px] h-[160px]';
 const SWATCH_GLOW = 'absolute inset-[-8px] rounded-full opacity-15 blur-xl';
@@ -14,11 +14,36 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
+function WaterSlider() {
+  const waterRatio = useWatercolorStore((s) => s.waterRatio);
+  const setWaterRatio = useWatercolorStore((s) => s.setWaterRatio);
+  return (
+    <div className="mt-3 px-1">
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-[11px] font-sans text-text-muted">Water Dilution</span>
+        <span className="text-[11px] font-sans font-medium text-purple">{waterRatio}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={90}
+        value={waterRatio}
+        onChange={(e) => setWaterRatio(parseInt(e.target.value))}
+        className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
+        style={{
+          background: `linear-gradient(to right, #8b7355, #f5f0e8)`,
+        }}
+      />
+    </div>
+  );
+}
+
 export function MixPreview() {
   const selection = useWatercolorStore((s) => s.selection);
   const blendWeights = useWatercolorStore((s) => s.blendWeights);
   const paintState = useWatercolorStore((s) => s.paintState);
   const mixData = useWatercolorStore((s) => s.mixData);
+  const waterRatio = useWatercolorStore((s) => s.waterRatio);
 
   if (selection.length === 0) {
     return (
@@ -37,11 +62,13 @@ export function MixPreview() {
 
   if (selection.length === 1) {
     const paint = paintState[selection[0]];
+    const displayHex = diluteWithWater(paint.hex, waterRatio / 100);
     return (
       <div className="card card-accent text-center px-4 py-5">
-        <Swatch color={paint.hex} />
+        <Swatch color={displayHex} />
         <div className="text-base font-display font-medium text-text">{paint.name}</div>
         <div className="text-[11px] text-gold-dark mt-1 font-sans tracking-wide">select another to mix</div>
+        <WaterSlider />
       </div>
     );
   }
@@ -55,23 +82,25 @@ export function MixPreview() {
     const data = mixData[key] ?? {};
     const ratio = data.ratio ?? 50;
     const hex = mixColors(paintA.hex, paintB.hex, ratio / 100);
+    const displayHex = diluteWithWater(hex, waterRatio / 100);
 
     return (
       <div className="card card-accent text-center px-4 py-5">
-        <Swatch color={hex} />
+        <Swatch color={displayHex} />
         <div className="text-sm text-text-light mb-0.5 leading-snug font-sans">
           <span className="font-medium text-text">{paintA.name}</span>
           <span className="text-gold mx-2">+</span>
           <span className="font-medium text-text">{paintB.name}</span>
         </div>
         <div className="font-mono text-sm text-purple-mist mt-2 tracking-wider">
-          {hex.toUpperCase()}
+          {displayHex.toUpperCase()}
         </div>
         {data.note && (
           <div className="text-sm text-gold-dark italic mt-1 font-display">
             &ldquo;{data.note}&rdquo;
           </div>
         )}
+        <WaterSlider />
       </div>
     );
   }
@@ -83,10 +112,11 @@ export function MixPreview() {
   const totalW = weights.reduce((a, b) => a + b, 0) || 1;
   const nw = weights.map((w) => w / totalW);
   const hex = mixColorsWeighted(hexes, weights);
+  const displayHex = diluteWithWater(hex, waterRatio / 100);
 
   return (
     <div className="card card-accent text-center px-4 py-5">
-      <Swatch color={hex} />
+      <Swatch color={displayHex} />
       <div className="text-sm text-text-light mb-0.5 leading-relaxed font-sans">
         {selectedPaints.map((p, i) => (
           <span key={selection[i]}>
@@ -96,8 +126,9 @@ export function MixPreview() {
         ))}
       </div>
       <div className="font-mono text-sm text-purple-mist mt-2 tracking-wider">
-        {hex.toUpperCase()}
+        {displayHex.toUpperCase()}
       </div>
+      <WaterSlider />
       <div className="text-[11px] text-gold-dark mt-2 font-sans">
         drag the marker on the wheel to adjust blend
       </div>

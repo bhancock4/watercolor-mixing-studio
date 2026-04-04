@@ -46,7 +46,7 @@ export default function App() {
         if (paintEnabledMap) {
           const paints = ALL_PAINTS.map((p) => ({
             ...p,
-            enabled: paintEnabledMap[p.name] ?? p.owned,
+            enabled: paintEnabledMap[p.name] ?? false,
           }));
           useWatercolorStore.setState({ paintState: paints });
         }

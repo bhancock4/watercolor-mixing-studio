@@ -216,11 +216,13 @@ export function drawGamut(
     const totalW = weights.reduce((a, b) => a + b, 0) || 1;
     const nw = weights.map((w) => w / totalW);
 
-    // Compute mixed color
+    // Compute mixed color and marker position (weighted centroid of paint positions)
     const hexes = selection.map((idx) => paintState[idx].hex);
     const mhex = mixColorsWeighted(hexes, weights);
-    const hs = hexToHsl(mhex);
-    const markerPos = hueToPos(hs.h, hs.s);
+    const markerPos = {
+      x: selPositions.reduce((sum, sp, i) => sum + sp.x * nw[i], 0),
+      y: selPositions.reduce((sum, sp, i) => sum + sp.y * nw[i], 0),
+    };
 
     // Draw lines from each selected paint to the marker
     selPositions.forEach((sp) => {

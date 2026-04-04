@@ -85,6 +85,13 @@ export function ColorCard({ color }: Props) {
           ))}
         </div>
 
+        {/* Water dilution */}
+        {color.water_ratio > 0 && (
+          <div className="text-[10px] text-purple-mist font-sans">
+            + {color.water_ratio}% water
+          </div>
+        )}
+
         {/* Note */}
         {color.note && (
           <div className="text-[10px] text-text-muted font-sans italic truncate" title={color.note}>

@@ -6,6 +6,7 @@ import {
   toSrgb,
   mixColors,
   mixColorsWeighted,
+  diluteWithWater,
   hexToHsl,
   getMixKey,
 } from '@/lib/colorMath';
@@ -111,6 +112,24 @@ describe('mixColorsWeighted', () => {
     expect(Math.abs(pr - wr)).toBeLessThan(30);
     expect(Math.abs(pg - wg)).toBeLessThan(30);
     expect(Math.abs(pb - wb)).toBeLessThan(30);
+  });
+});
+
+describe('diluteWithWater', () => {
+  it('returns original color at 0 dilution', () => {
+    expect(diluteWithWater('#8b4c28', 0)).toBe('#8b4c28');
+  });
+
+  it('returns white at full dilution', () => {
+    expect(diluteWithWater('#8b4c28', 1)).toBe('#ffffff');
+  });
+
+  it('lightens the color at 50% dilution', () => {
+    const diluted = hexToRgb(diluteWithWater('#8b4c28', 0.5));
+    const original = hexToRgb('#8b4c28');
+    expect(diluted[0]).toBeGreaterThan(original[0]);
+    expect(diluted[1]).toBeGreaterThan(original[1]);
+    expect(diluted[2]).toBeGreaterThan(original[2]);
   });
 });
 

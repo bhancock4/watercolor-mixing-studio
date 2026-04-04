@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useColorLibrary } from '@/hooks/useColorLibrary';
 import { useWatercolorStore } from '@/hooks/usePaintStore';
 import { useAuth } from '@/hooks/useAuth';
-import { mixColors, mixColorsWeighted, getMixKey } from '@/lib/colorMath';
+import { mixColors, mixColorsWeighted, diluteWithWater, getMixKey } from '@/lib/colorMath';
 
 export function SaveColorModal() {
   const { showSaveModal, closeSaveModal, saveColor } = useColorLibrary();
@@ -11,6 +11,8 @@ export function SaveColorModal() {
   const blendWeights = useWatercolorStore((s) => s.blendWeights);
   const paintState = useWatercolorStore((s) => s.paintState);
   const mixData = useWatercolorStore((s) => s.mixData);
+
+  const waterRatio = useWatercolorStore((s) => s.waterRatio);
 
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
@@ -38,6 +40,9 @@ export function SaveColorModal() {
     ratios = weights.map((w) => Math.round((w / total) * 100));
   }
 
+  // Apply water dilution to the saved hex
+  const dilutedHex = diluteWithWater(hex, waterRatio / 100);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -49,9 +54,10 @@ export function SaveColorModal() {
     const result = await saveColor({
       user_id: user.id,
       name: name.trim(),
-      hex,
+      hex: dilutedHex,
       paint_indices: paintIndices,
       ratios,
+      water_ratio: waterRatio,
       note: note.trim() || undefined,
     });
     setSaving(false);
@@ -95,11 +101,14 @@ export function SaveColorModal() {
           <div className="flex items-center gap-4">
             <div
               className="w-20 h-20 rounded-xl border-2 border-white shadow-[0_2px_12px_rgba(0,0,0,0.1)] shrink-0"
-              style={{ backgroundColor: hex }}
+              style={{ backgroundColor: dilutedHex }}
             />
             <div className="flex-1 min-w-0">
               <div className="text-[11px] text-text-muted font-sans uppercase tracking-wider mb-1">
-                {hex.toUpperCase()}
+                {dilutedHex.toUpperCase()}
+                {waterRatio > 0 && (
+                  <span className="ml-2 text-purple-mist">+ {waterRatio}% water</span>
+                )}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {paints.map((p, i) => (

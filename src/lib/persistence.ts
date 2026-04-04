@@ -1,4 +1,4 @@
-import type { MixDatum, PaintState } from '@/types/paint';
+import type { MixDatum, Paint, PaintState } from '@/types/paint';
 
 const PAINT_STATE_KEY = 'wc-paint-state-v3';
 const MIX_DATA_KEY = 'wc-mix-v3';
@@ -40,6 +40,28 @@ export function loadMixData(): Record<string, MixDatum> {
 export function saveMixData(data: Record<string, MixDatum>): void {
   try {
     localStorage.setItem(MIX_DATA_KEY, JSON.stringify(data));
+  } catch {
+    // storage full
+  }
+}
+
+const CUSTOM_PAINTS_KEY = 'wc-custom-paints-v1';
+
+/** Load user-added custom paints */
+export function loadCustomPaints(): Paint[] {
+  try {
+    const s = localStorage.getItem(CUSTOM_PAINTS_KEY);
+    if (s) return JSON.parse(s);
+  } catch {
+    // corrupt data
+  }
+  return [];
+}
+
+/** Save user-added custom paints */
+export function saveCustomPaints(paints: Paint[]): void {
+  try {
+    localStorage.setItem(CUSTOM_PAINTS_KEY, JSON.stringify(paints));
   } catch {
     // storage full
   }

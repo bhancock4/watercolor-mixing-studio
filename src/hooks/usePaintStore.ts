@@ -2,21 +2,22 @@ import { create } from 'zustand';
 import type { MixDatum, PaintState } from '@/types/paint';
 import { ALL_PAINTS } from '@/data/paints';
 import { VALIDATED_PAIRS } from '@/data/validatedMixes';
+import type { Paint } from '@/types/paint';
 import {
   loadPaintEnabledMap,
   savePaintEnabledMap,
   loadMixData,
   saveMixData,
+  loadCustomPaints,
+  saveCustomPaints,
 } from '@/lib/persistence';
+import { getMixKey } from '@/lib/colorMath';
 
 function buildInitialPaintState(): PaintState[] {
-  const paints = ALL_PAINTS.map((p) => ({ ...p, enabled: p.owned }));
   const saved = loadPaintEnabledMap();
-  if (saved) {
-    paints.forEach((p) => {
-      if (saved[p.name] !== undefined) p.enabled = saved[p.name];
-    });
-  }
+  const customPaints = loadCustomPaints();
+  const allPaints = [...ALL_PAINTS, ...customPaints];
+  const paints = allPaints.map((p) => ({ ...p, enabled: saved ? (saved[p.name] ?? false) : false }));
   return paints;
 }
 
@@ -52,7 +53,6 @@ export interface WatercolorStore {
   paintState: PaintState[];
   togglePaint: (index: number) => void;
   setAllEnabled: (enabled: boolean) => void;
-  setOwnedOnly: () => void;
 
   // Selection — unified: click paints to add/remove
   selection: number[];
@@ -72,12 +72,20 @@ export interface WatercolorStore {
   // Validated set (derived, cached)
   validatedSet: Set<string>;
 
+  // Water dilution (0 = full strength, 100 = pure paper)
+  waterRatio: number;
+  setWaterRatio: (ratio: number) => void;
+
   // Gamut orientation
   gamut: GamutState;
   setRotation: (deg: number) => void;
   toggleFlipH: () => void;
   toggleFlipV: () => void;
   resetGamut: () => void;
+
+  // Custom paints
+  addCustomPaint: (paint: Paint) => void;
+  removeCustomPaint: (name: string) => void;
 
   // Derived helpers
   getEnabledIndices: () => number[];
@@ -114,17 +122,6 @@ export const useWatercolorStore = create<WatercolorStore>((set, get) => {
         return { paintState: paints, selection: enabled ? state.selection : [] };
       }),
 
-    setOwnedOnly: () =>
-      set((state) => {
-        const paints = state.paintState.map((p) => ({ ...p, enabled: p.owned }));
-        savePaintEnabledMap(paints);
-        const enabledSet = new Set(paints.flatMap((p, i) => (p.enabled ? [i] : [])));
-        return {
-          paintState: paints,
-          selection: state.selection.filter((i) => enabledSet.has(i)),
-        };
-      }),
-
     selection: [],
     blendWeights: [],
 
@@ -148,7 +145,17 @@ export const useWatercolorStore = create<WatercolorStore>((set, get) => {
       // Normalize to 0-100 scale so sliders work
       const total = weights.reduce((a, b) => a + b, 0) || 1;
       const normalized = weights.map((w) => Math.max(1, Math.round((w / total) * 100)));
-      set({ blendWeights: normalized });
+      // Sync to mixData ratio for 2-paint case so RatioControl stays in sync
+      const state = get();
+      if (state.selection.length === 2 && normalized.length === 2) {
+        const key = getMixKey(state.selection[0], state.selection[1]);
+        const ratio = Math.round((normalized[1] / (normalized[0] + normalized[1])) * 100);
+        const mixData = { ...state.mixData, [key]: { ...state.mixData[key], ratio } };
+        saveMixData(mixData);
+        set({ blendWeights: normalized, mixData });
+      } else {
+        set({ blendWeights: normalized });
+      }
     },
 
     selectCell: (a, b) => set({ selection: [a, b], blendWeights: [1, 1] }),
@@ -184,6 +191,9 @@ export const useWatercolorStore = create<WatercolorStore>((set, get) => {
         return { mixData };
       }),
 
+    waterRatio: 0,
+    setWaterRatio: (ratio) => set({ waterRatio: ratio }),
+
     gamut: { rotationDeg: 128, flipH: true, flipV: false },
 
     setRotation: (deg) =>
@@ -197,6 +207,29 @@ export const useWatercolorStore = create<WatercolorStore>((set, get) => {
 
     resetGamut: () =>
       set({ gamut: { rotationDeg: 128, flipH: true, flipV: false } }),
+
+    addCustomPaint: (paint) =>
+      set((state) => {
+        const custom = loadCustomPaints();
+        custom.push(paint);
+        saveCustomPaints(custom);
+        const newPaint: PaintState = { ...paint, enabled: true };
+        const paints = [...state.paintState, newPaint];
+        savePaintEnabledMap(paints);
+        return { paintState: paints };
+      }),
+
+    removeCustomPaint: (name) =>
+      set((state) => {
+        const custom = loadCustomPaints().filter((p) => p.name !== name);
+        saveCustomPaints(custom);
+        const idx = state.paintState.findIndex((p) => p.name === name);
+        if (idx < 0) return {};
+        const paints = state.paintState.filter((_, i) => i !== idx);
+        const selection = state.selection.filter((i) => i !== idx).map((i) => i > idx ? i - 1 : i);
+        savePaintEnabledMap(paints);
+        return { paintState: paints, selection };
+      }),
 
     getEnabledIndices: () =>
       get()

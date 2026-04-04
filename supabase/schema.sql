@@ -33,6 +33,7 @@ create table public.custom_colors (
   hex         text not null,
   paint_indices int[] not null,
   ratios      float[] not null,
+  water_ratio int not null default 0,
   note        text,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()

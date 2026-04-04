@@ -7,6 +7,7 @@ export interface CustomColor {
   hex: string;
   paint_indices: number[];
   ratios: number[];
+  water_ratio: number;
   note: string | null;
   created_at: string;
   updated_at: string;

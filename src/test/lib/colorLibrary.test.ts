@@ -44,6 +44,7 @@ const mockColor: CustomColor = {
   hex: '#5a4d6b',
   paint_indices: [0, 3],
   ratios: [60, 40],
+  water_ratio: 0,
   note: 'Great for skies',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',

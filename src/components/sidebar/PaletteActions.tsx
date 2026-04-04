@@ -1,7 +1,6 @@
 import { useWatercolorStore } from '@/hooks/usePaintStore';
 
 export function PaletteActions() {
-  const setOwnedOnly = useWatercolorStore((s) => s.setOwnedOnly);
   const setAllEnabled = useWatercolorStore((s) => s.setAllEnabled);
 
   const btn =
@@ -9,7 +8,6 @@ export function PaletteActions() {
 
   return (
     <div className="flex gap-1.5 mt-1">
-      <button className={btn} onClick={setOwnedOnly}>Owned Only</button>
       <button className={btn} onClick={() => setAllEnabled(true)}>All On</button>
       <button className={btn} onClick={() => setAllEnabled(false)}>All Off</button>
     </div>

@@ -58,6 +58,7 @@ export async function createCustomColor(params: {
   hex: string;
   paint_indices: number[];
   ratios: number[];
+  water_ratio?: number;
   note?: string;
 }): Promise<CustomColor | null> {
   if (!supabase) return null;

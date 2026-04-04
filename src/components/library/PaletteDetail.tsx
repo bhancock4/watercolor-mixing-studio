@@ -91,8 +91,9 @@ export function PaletteDetail({ palette, onCollapse }: Props) {
           <button
             onClick={onCollapse}
             className="text-[11px] text-text-muted hover:text-purple font-sans cursor-pointer ml-3 shrink-0"
+            title="Close editor"
           >
-            Collapse
+            ✕
           </button>
         </div>
 
@@ -188,13 +189,19 @@ export function PaletteDetail({ palette, onCollapse }: Props) {
           )}
         </div>
 
-        {/* Delete palette */}
-        <div className="flex justify-end pt-1">
+        {/* Actions */}
+        <div className="flex items-center justify-between pt-1">
           <button
             onClick={handleDelete}
             className={`text-[10px] font-sans cursor-pointer ${confirmDelete ? 'text-red-600 font-medium' : 'text-text-muted hover:text-red-500'}`}
           >
             {confirmDelete ? 'Confirm delete palette?' : 'Delete Palette'}
+          </button>
+          <button
+            onClick={onCollapse}
+            className="px-5 py-2 rounded-lg font-sans text-sm font-medium cursor-pointer transition-all bg-gradient-to-r from-purple to-purple-deep text-white hover:shadow-[0_2px_12px_rgba(124,77,171,0.3)]"
+          >
+            Done
           </button>
         </div>
       </div>

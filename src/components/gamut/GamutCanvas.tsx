@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { useWatercolorStore } from '@/hooks/usePaintStore';
-import { hexToHsl, mixColorsWeighted } from '@/lib/colorMath';
+import { convexHull, clampToHull } from '@/lib/geometry';
 import { drawGamut } from './drawGamut';
 import type { PaintPosition } from '@/types/paint';
 
@@ -11,7 +11,7 @@ function computeIDW(clickX: number, clickY: number, positions: PaintPosition[]) 
     const dx = clickX - sp.x;
     const dy = clickY - sp.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    const wt = dist < 1 ? 1000 : 1 / (dist * dist);
+    const wt = dist < 1 ? 1000 : 1 / dist;
     weights.push(wt);
     totalW += wt;
   });
@@ -61,28 +61,15 @@ export function GamutCanvas() {
     });
     paintPositionsRef.current = positions;
 
-    // Cache marker position
+    // Cache marker position as weighted centroid of selected paint positions
     if (selection.length >= 2) {
       const weights = blendWeights.length === selection.length ? blendWeights : selection.map(() => 1);
-      const hexes = selection.map((idx) => paintState[idx].hex);
-      const mhex = mixColorsWeighted(hexes, weights);
-      const hs = hexToHsl(mhex);
-      const w = canvas.width;
-      const radius = w * 0.42;
-      const rotationDeg = gamut.rotationDeg;
-      const flipH = gamut.flipH;
-      const flipV = gamut.flipV;
-      const transformAngle = (deg: number) => {
-        let a = deg + rotationDeg;
-        if (flipH) a = -a;
-        if (flipV) a = 180 - a;
-        return a;
-      };
-      const rad = (transformAngle(hs.h - 90) * Math.PI) / 180;
-      const dist = radius * Math.min(hs.s * 1.2, 0.95);
+      const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+      const nw = weights.map((w) => w / totalW);
+      const selPositions = selection.map((idx) => paintPositionsRef.current[idx]);
       markerPosRef.current = {
-        x: w / 2 + Math.cos(rad) * dist,
-        y: w / 2 + Math.sin(rad) * dist,
+        x: selPositions.reduce((sum, sp, i) => sum + sp.x * nw[i], 0),
+        y: selPositions.reduce((sum, sp, i) => sum + sp.y * nw[i], 0),
       };
     } else {
       markerPosRef.current = null;
@@ -189,11 +176,15 @@ export function GamutCanvas() {
       e.preventDefault();
 
       if (mode === 'marker') {
-        // Drag marker — compute IDW weights from current mouse position
+        // Drag marker — clamp to hull, then compute IDW weights
         const pos = canvasXY(e);
         const sel = store().selection;
         const selPositions = sel.map((idx) => paintPositionsRef.current[idx]);
-        const { weights, totalW } = computeIDW(pos.x, pos.y, selPositions);
+        const hullPts = selPositions.length >= 3
+          ? convexHull(selPositions.map((p) => ({ x: p.x, y: p.y })))
+          : selPositions.map((p) => ({ x: p.x, y: p.y }));
+        const clamped = clampToHull(hullPts, pos.x, pos.y);
+        const { weights, totalW } = computeIDW(clamped.x, clamped.y, selPositions);
         if (totalW > 0 && weights.length === sel.length) {
           setBlendWeights(weights);
         }
@@ -256,7 +247,11 @@ export function GamutCanvas() {
           const sel = store().selection;
           if (sel.length >= 2) {
             const selPositions = sel.map((idx) => paintPositionsRef.current[idx]);
-            const { weights, totalW } = computeIDW(ds.downPos.x, ds.downPos.y, selPositions);
+            const hullPts = selPositions.length >= 3
+              ? convexHull(selPositions.map((p) => ({ x: p.x, y: p.y })))
+              : selPositions.map((p) => ({ x: p.x, y: p.y }));
+            const clamped = clampToHull(hullPts, ds.downPos.x, ds.downPos.y);
+            const { weights, totalW } = computeIDW(clamped.x, clamped.y, selPositions);
             if (totalW > 0 && weights.length === sel.length) {
               ds.downPos = null;
               setBlendWeights(weights);

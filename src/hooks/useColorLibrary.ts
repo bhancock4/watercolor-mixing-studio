@@ -19,6 +19,7 @@ interface ColorLibraryState {
     hex: string;
     paint_indices: number[];
     ratios: number[];
+    water_ratio?: number;
     note?: string;
   }) => Promise<CustomColor | null>;
   updateColor: (id: string, updates: { name?: string; note?: string | null }) => Promise<void>;

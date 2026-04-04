@@ -63,6 +63,7 @@ export type Database = {
           hex: string;
           paint_indices: number[];
           ratios: number[];
+          water_ratio: number;
           note: string | null;
           created_at: string;
           updated_at: string;
@@ -74,6 +75,7 @@ export type Database = {
           hex: string;
           paint_indices: number[];
           ratios: number[];
+          water_ratio?: number;
           note?: string | null;
         };
         Update: {
@@ -81,6 +83,7 @@ export type Database = {
           hex?: string;
           paint_indices?: number[];
           ratios?: number[];
+          water_ratio?: number;
           note?: string | null;
           updated_at?: string;
         };
