@@ -1,0 +1,80 @@
+[
+  {
+    "id": 1,
+    "item": "Clarify site purpose and vision — define what this tool is really for and synthesize existing features to match",
+    "status": "completed",
+    "resolution": "Vision defined: palette workshop for building a custom color library and curated palettes. Core loop is experiment > save > curate > associate paintings. AI features for palette extraction and color naming."
+  },
+  {
+    "id": 2,
+    "item": "Redesign UI/UX — fix counterintuitive selection behavior, rethink layout around the palette workshop workflow",
+    "status": "completed",
+    "resolution": "Unified selection model (no separate blend mode). Click paints on wheel or sidebar to select, 2+ triggers blend fill. Marker drag to adjust weights. Click-in-blend-area IDW. Per-paint weight sliders. Tab layout with stubs. Collapsible gear menu. Centered wheel with top-aligned dot panel."
+  },
+  {
+    "id": 3,
+    "item": "Brand and design — 'SLH Watercolor Mixing Studio', logo/graphic, favicon, purple palette, cohesive visual design with Tailwind",
+    "status": "completed",
+    "resolution": "Complete brand overhaul. Cormorant Garamond + Inter typography. Rich purple palette with gold/yellow complement. Watercolor wash gradient backgrounds. SVG logo with overlapping paint drops. Gold accent lines. Cards with subtle glow. Custom scrollbars. Favicon with SLH watercolor washes. Every component restyled."
+  },
+  {
+    "id": 4,
+    "item": "Supabase backend — auth, Postgres for color library/palettes/mix data, storage for painting images",
+    "status": "pending",
+    "resolution": null
+  },
+  {
+    "id": 5,
+    "item": "Architecture refactor — migrate from monolith HTML to React + TypeScript + Vite + Tailwind",
+    "status": "completed",
+    "resolution": "Scaffolded Vite+React+TS+Tailwind project. Extracted all logic into typed modules: colorMath, geometry, blendRenderer, persistence. Zustand store replaces global state. 13 React components. drawGamut extracted as pure function. 40 tests passing. Build clean."
+  },
+  {
+    "id": 6,
+    "item": "Unit testing + CI — Vitest, enforce tests on new functionality, run on every build via GitHub Actions",
+    "status": "completed",
+    "resolution": "40 tests for colorMath + geometry. CI workflow runs tests+build on push/PR. Deploy workflow runs tests before deploying to GitHub Pages. CLAUDE.md updated with testing rules requiring tests for all new lib/ code."
+  },
+  {
+    "id": 7,
+    "item": "Create /working-list-define and /working-list-show slash commands",
+    "status": "completed",
+    "resolution": "Created both slash commands in .claude/commands/ with JSON-based persistence in .claude/working-list.json"
+  },
+  {
+    "id": 8,
+    "item": "Custom color library — save named colors (paint + ratio combos), CRUD, persist to Supabase",
+    "status": "pending",
+    "resolution": null
+  },
+  {
+    "id": 9,
+    "item": "Palette builder — create named palettes as collections of custom colors and/or tube paints",
+    "status": "pending",
+    "resolution": null
+  },
+  {
+    "id": 10,
+    "item": "Painting association — upload painting images and link them to palettes, stored in Supabase Storage",
+    "status": "pending",
+    "resolution": null
+  },
+  {
+    "id": 11,
+    "item": "AI palette extraction — upload image, Claude Haiku analyzes and suggests palette from user's paint collection. Rate-limited (daily cap).",
+    "status": "pending",
+    "resolution": null
+  },
+  {
+    "id": 12,
+    "item": "AI color naming — inference call to suggest names for custom color mixes",
+    "status": "pending",
+    "resolution": null
+  },
+  {
+    "id": 13,
+    "item": "Commit everything and push to GitHub + update GitHub Pages deploy for Vite build",
+    "status": "pending",
+    "resolution": null
+  }
+]

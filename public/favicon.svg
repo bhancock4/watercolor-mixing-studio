@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <radialGradient id="g1" cx="40%" cy="35%">
+      <stop offset="0%" stop-color="#c9982e" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#c9982e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="60%" cy="40%">
+      <stop offset="0%" stop-color="#7c4dab" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#5a3580" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g3" cx="50%" cy="60%">
+      <stop offset="0%" stop-color="#3d2258" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#3d2258" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Soft background -->
+  <circle cx="24" cy="24" r="22" fill="#faf7f2" stroke="#e8dff0" stroke-width="1.5"/>
+  <!-- Watercolor washes -->
+  <circle cx="16" cy="18" r="14" fill="url(#g1)"/>
+  <circle cx="30" cy="18" r="14" fill="url(#g2)"/>
+  <circle cx="24" cy="30" r="12" fill="url(#g3)"/>
+  <!-- Gold accent arc -->
+  <path d="M 10 36 Q 24 42 38 36" fill="none" stroke="#c9982e" stroke-width="1" opacity="0.5"/>
+  <!-- SLH -->
+  <text x="24" y="26" text-anchor="middle" font-family="Georgia,serif" font-size="10" font-weight="600" fill="#3d2258" opacity="0.85">SLH</text>
+</svg>
